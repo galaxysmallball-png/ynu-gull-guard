@@ -89,7 +89,8 @@
     }
 
     resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isNarrow = window.innerWidth <= 540;
+      const dpr = isNarrow ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       const rect = this.canvas.getBoundingClientRect();
       this.w = rect.width || 420;
       this.h = rect.height || 800;
@@ -100,7 +101,8 @@
 
     seed() {
       this.particles = [];
-      for (let i = 0; i < 30; i++) {
+      const count = window.innerWidth <= 540 ? 16 : 30;
+      for (let i = 0; i < count; i++) {
         this.particles.push({
           x: Math.random() * this.w,
           y: Math.random() * this.h,
@@ -1393,113 +1395,155 @@
 
   /* ------------------------------------------------------------------------
      9. Main 60fps Scrollytelling & Aerodynamic Flight Loop
+        (Zero-work idle gate while envelope is sealed + scroll-dirty layout cache)
      ------------------------------------------------------------------------ */
   let lastFrameTime = performance.now();
+  let lastDomScrollY = -9999;
+  let activeWeatherClimate = 'hero';
+  let forceScrollSync = true;
+  let cachedPastPart1 = false;
+  let cachedJourneyProgress = 0;
+  const climateSections = Array.from(document.querySelectorAll('section.scene[data-climate]'));
+  const specBlockEl = document.getElementById('specimenBlock');
+  window.addEventListener('resize', () => { forceScrollSync = true; });
 
   function frame(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
     thermalTime += dt;
 
+    // While sealed envelope covers viewport, skip ALL scroll/DOM/parallax work for instant 0ms mobile tap response!
+    if (heroScene && heroScene.classList.contains('envelope-active')) {
+      if (weather.bursts.length > 0 || weather.shedFeathers.length > 0) {
+        weather.render('hero', 0);
+      }
+      requestAnimationFrame(frame);
+      return;
+    }
+
     targetY = window.scrollY || window.pageYOffset || 0;
     const prevSmoothY = smoothY;
     smoothY += (targetY - smoothY) * 0.14;
+    if (Math.abs(targetY - smoothY) < 0.12) smoothY = targetY;
     const velocity = smoothY - prevSmoothY;
     const absVel = Math.abs(velocity);
+    const scrollDirty = forceScrollSync || Math.abs(smoothY - lastDomScrollY) > 0.25 || absVel > 0.08;
 
     const vh = window.innerHeight || 800;
-    const docMaxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
-    const totalProgress = clamp(smoothY / docMaxScroll);
 
-    const journeyEndY = journeyWrap
-      ? Math.max(vh, journeyWrap.offsetTop + journeyWrap.offsetHeight - vh * 0.65)
-      : docMaxScroll;
-    const journeyProgress = clamp(smoothY / journeyEndY);
+    if (scrollDirty) {
+      lastDomScrollY = smoothY;
+      forceScrollSync = false;
 
-    const guideTop = guideSection ? guideSection.getBoundingClientRect().top : 9999;
-    const feedTop = feedSection ? feedSection.getBoundingClientRect().top : 9999;
-    const certTop = certSection ? certSection.getBoundingClientRect().top : 9999;
-    const inCertSection = certTop < vh * 0.48;
-    const inFeedSection = !inCertSection && feedTop < vh * 0.48;
-    const inGuideSection = !inCertSection && !inFeedSection && guideTop < vh * 0.45;
-    const pastPart1 = inGuideSection || inFeedSection || inCertSection;
+      const docMaxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const totalProgress = clamp(smoothY / docMaxScroll);
 
-    // 1. Climate Atmosphere Interpolation & Top HUD Hairline
-    if (inCertSection) {
-      stageEl.style.setProperty('--scene-bg', '#F2E3C9');
-      hudPlaceEl.textContent = '终章 · 护鸥守望认证';
-      hudLatEl.textContent = 'GUARDIAN';
-      hudDistEl.textContent = 'PART IV';
-      hudDotEl.style.background = '#D94B2B';
-    } else if (inFeedSection) {
-      stageEl.style.setProperty('--scene-bg', '#F5E9D6');
-      hudPlaceEl.textContent = '第三篇 · 科学投喂测试';
-      hudLatEl.textContent = 'FEEDING';
-      hudDistEl.textContent = 'PART III';
-      hudDotEl.style.background = '#DF9536';
-    } else if (inGuideSection) {
-      stageEl.style.setProperty('--scene-bg', '#F4EAD9');
-      hudPlaceEl.textContent = '第二篇 · 羽色与行为志';
-      hudLatEl.textContent = 'SPECIMEN';
-      hudDistEl.textContent = 'PART II';
-      hudDotEl.style.background = '#235678';
-    } else {
-      const climate = sampleClimate(journeyProgress);
-      stageEl.style.setProperty('--scene-bg', climate.rgbStr);
-      hudPlaceEl.textContent = climate.place;
-      hudLatEl.textContent = `${climate.lat.toFixed(2)}°N`;
-      hudDistEl.textContent = `${climate.dist.toLocaleString('en-US')} km`;
-      hudDotEl.style.background = climate.dot;
-    }
+      const journeyEndY = journeyWrap
+        ? Math.max(vh, journeyWrap.offsetTop + journeyWrap.offsetHeight - vh * 0.65)
+        : docMaxScroll;
+      cachedJourneyProgress = clamp(smoothY / journeyEndY);
 
-    const pastHero = smoothY > vh * 0.42;
-    hudEl.classList.toggle('visible', pastHero);
-    railEl.classList.toggle('visible', pastHero);
-    if (latRulerEl) latRulerEl.classList.toggle('visible', pastHero && !pastPart1);
-    railFillEl.style.height = `${(totalProgress * 100).toFixed(1)}%`;
+      const guideTop = guideSection ? guideSection.getBoundingClientRect().top : 9999;
+      const feedTop = feedSection ? feedSection.getBoundingClientRect().top : 9999;
+      const certTop = certSection ? certSection.getBoundingClientRect().top : 9999;
+      const inCertSection = certTop < vh * 0.48;
+      const inFeedSection = !inCertSection && feedTop < vh * 0.48;
+      const inGuideSection = !inCertSection && !inFeedSection && guideTop < vh * 0.45;
+      cachedPastPart1 = inGuideSection || inFeedSection || inCertSection;
 
-    let activeIdx = 0;
-    let activeSectionId = pastHero ? 'stop-baikal' : 'sceneHero';
-    let activeAmb = pastHero ? 'baikal' : 'hero';
-    stopScenes.forEach((sec, idx) => {
-      const r = sec.getBoundingClientRect();
-      if (r.top < vh * 0.52) {
-        activeIdx = idx;
-        if (pastHero) {
-          activeAmb = sec.dataset.climate || 'baikal';
-          activeSectionId = sec.id;
-          visitedChapters.add(sec.id);
+      // 1. Climate Atmosphere Interpolation & Top HUD Hairline
+      if (inCertSection) {
+        stageEl.style.setProperty('--scene-bg', '#F2E3C9');
+        hudPlaceEl.textContent = '终章 · 护鸥守望认证';
+        hudLatEl.textContent = 'GUARDIAN';
+        hudDistEl.textContent = 'PART IV';
+        hudDotEl.style.background = '#D94B2B';
+      } else if (inFeedSection) {
+        stageEl.style.setProperty('--scene-bg', '#F5E9D6');
+        hudPlaceEl.textContent = '第三篇 · 科学投喂测试';
+        hudLatEl.textContent = 'FEEDING';
+        hudDistEl.textContent = 'PART III';
+        hudDotEl.style.background = '#DF9536';
+      } else if (inGuideSection) {
+        stageEl.style.setProperty('--scene-bg', '#F4EAD9');
+        hudPlaceEl.textContent = '第二篇 · 羽色与行为志';
+        hudLatEl.textContent = 'SPECIMEN';
+        hudDistEl.textContent = 'PART II';
+        hudDotEl.style.background = '#235678';
+      } else {
+        const climate = sampleClimate(cachedJourneyProgress);
+        stageEl.style.setProperty('--scene-bg', climate.rgbStr);
+        hudPlaceEl.textContent = climate.place;
+        hudLatEl.textContent = `${climate.lat.toFixed(2)}°N`;
+        hudDistEl.textContent = `${climate.dist.toLocaleString('en-US')} km`;
+        hudDotEl.style.background = climate.dot;
+      }
+
+      const pastHero = smoothY > vh * 0.42;
+      hudEl.classList.toggle('visible', pastHero);
+      railEl.classList.toggle('visible', pastHero);
+      if (latRulerEl) latRulerEl.classList.toggle('visible', pastHero && !cachedPastPart1);
+      railFillEl.style.height = `${(totalProgress * 100).toFixed(1)}%`;
+
+      let activeIdx = 0;
+      let activeSectionId = pastHero ? 'stop-baikal' : 'sceneHero';
+      let activeAmb = pastHero ? 'baikal' : 'hero';
+      stopScenes.forEach((sec, idx) => {
+        const r = sec.getBoundingClientRect();
+        if (r.top < vh * 0.52) {
+          activeIdx = idx;
+          if (pastHero) {
+            activeAmb = sec.dataset.climate || 'baikal';
+            activeSectionId = sec.id;
+            visitedChapters.add(sec.id);
+          }
+        }
+      });
+      railNodes.forEach((node, idx) => {
+        node.classList.toggle('active', idx === activeIdx);
+      });
+      bookmarkItems.forEach((item) => {
+        item.classList.toggle('current', item.dataset.jump === activeSectionId);
+      });
+      if (bookmarkStampCount) {
+        bookmarkStampCount.textContent = `已探索 ${visitedChapters.size} / 7`;
+      }
+      if (window.innerWidth > 560) {
+        ambientSlides.forEach((slide) => {
+          slide.classList.toggle('active', slide.dataset.amb === activeAmb);
+        });
+      }
+
+      // 2. Hero Multi-Layer 2.5D Scroll Depth Parallax (Independent speeds per cutout!)
+      const heroRatio = clamp(smoothY / vh);
+      if (heroRatio < 1.2) {
+        const heroStage = document.getElementById('heroCollageStage');
+        if (heroStage && heroScene && heroScene.classList.contains('collage-settled')) {
+          heroStage.style.transform = `translate3d(0, ${(heroRatio * 42).toFixed(1)}px, 0)`;
+        }
+        heroTop.style.transform = `translate3d(0, ${(-heroRatio * 48).toFixed(1)}px, 0)`;
+        heroTop.style.opacity = `${Math.max(0, 1 - heroRatio * 1.45).toFixed(2)}`;
+        heroCue.style.opacity = `${Math.max(0, 1 - heroRatio * 3.2).toFixed(2)}`;
+      }
+
+      // 3. Draw Continuous Calligraphic Journey Spine
+      const spineP = clamp((smoothY - vh * 0.45) / Math.max(1, (journeyEndY - vh * 0.45) * 0.85));
+      spineActivePath.style.strokeDashoffset = `${(spineLen * (1 - spineP)).toFixed(1)}`;
+
+      // Update active weather climate only when scroll position changed
+      const vhMid = vh * 0.48;
+      activeWeatherClimate = 'hero';
+      for (let i = 0; i < climateSections.length; i++) {
+        const r = climateSections[i].getBoundingClientRect();
+        if (r.top <= vhMid && r.bottom >= vhMid) {
+          activeWeatherClimate = climateSections[i].dataset.climate || 'hero';
+          break;
         }
       }
-    });
-    railNodes.forEach((node, idx) => {
-      node.classList.toggle('active', idx === activeIdx);
-    });
-    bookmarkItems.forEach((item) => {
-      item.classList.toggle('current', item.dataset.jump === activeSectionId);
-    });
-    if (bookmarkStampCount) {
-      bookmarkStampCount.textContent = `已探索 ${visitedChapters.size} / 7`;
-    }
-    ambientSlides.forEach((slide) => {
-      slide.classList.toggle('active', slide.dataset.amb === activeAmb);
-    });
-
-    // 2. Hero Multi-Layer 2.5D Scroll Depth Parallax (Independent speeds per cutout!)
-    const heroRatio = clamp(smoothY / vh);
-    if (heroRatio < 1.2) {
-      const heroStage = document.getElementById('heroCollageStage');
-      if (heroStage && heroScene && heroScene.classList.contains('collage-settled')) {
-        heroStage.style.transform = `translate3d(0, ${(heroRatio * 42).toFixed(1)}px, 0)`;
-      }
-      heroTop.style.transform = `translate3d(0, ${(-heroRatio * 48).toFixed(1)}px, 0)`;
-      heroTop.style.opacity = `${Math.max(0, 1 - heroRatio * 1.45).toFixed(2)}`;
-      heroCue.style.opacity = `${Math.max(0, 1 - heroRatio * 3.2).toFixed(2)}`;
     }
 
-    // 3. Draw Continuous Calligraphic Journey Spine
-    const spineP = clamp((smoothY - vh * 0.45) / Math.max(1, (journeyEndY - vh * 0.45) * 0.85));
-    spineActivePath.style.strokeDashoffset = `${(spineLen * (1 - spineP)).toFixed(1)}`;
+    const journeyProgress = cachedJourneyProgress;
+    const pastPart1 = cachedPastPart1;
 
     // 4. Aerodynamic "Flap-Flap-Glide" 3-Frame Smooth-Crossfade Torn-Paper Gull!
     const gullVisible = journeyProgress > 0.04 && journeyProgress < 0.84 && !pastPart1;
@@ -1596,45 +1640,56 @@
       }
     }
 
-    // 5. Parallax Depth on Collage Plates, Watermarks & Die-Cut Stickers
-    parallaxItems.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.bottom < -140 || rect.top > vh + 140) return;
-      const centerOffset = rect.top + rect.height / 2 - vh / 2;
-      const speed = parseFloat(el.dataset.speed || '0.08');
-      const tilt = parseFloat(el.dataset.tilt || '0');
-      const ty = centerOffset * speed;
-      el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0)${tilt ? ` rotate(${tilt}deg)` : ''}`;
-    });
+    // 5-7 & 9. Scroll-Driven Parallax & Widgets (ONLY compute when scroll actually moved — zero idle layout thrashing!)
+    if (scrollDirty) {
+      parallaxItems.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.bottom < -140 || rect.top > vh + 140) return;
+        const centerOffset = rect.top + rect.height / 2 - vh / 2;
+        const speed = parseFloat(el.dataset.speed || '0.08');
+        const tilt = parseFloat(el.dataset.tilt || '0');
+        const ty = centerOffset * speed;
+        el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0)${tilt ? ` rotate(${tilt}deg)` : ''}`;
+      });
 
-    // 6. Scroll Interaction #1: Unfurling Torn-Paper Wing Specimen + Rough.js-Style Hand-Sketched Ruler (Stop 02)
-    if (wingWidget) {
-      const wp = clamp((getElementProgress(wingWidget) - 0.14) / 0.44);
-      if (wingRulerLine) wingRulerLine.style.width = `${(14 + wp * 86).toFixed(1)}%`;
-      renderRoughRuler(wp);
-      metricWingspan.textContent = String(Math.round(wp * 102));
-      metricDaily.textContent = String(Math.round(wp * 320));
-      wingReadout.textContent = wp >= 0.96 ? 'MEASURED · 100%' : `UNFURLING · ${Math.round(wp * 100)}%`;
-      if (wingSpecimenImg) {
-        const sx = lerp(0.72, 1.0, wp);
-        const sy = lerp(0.86, 1.0, wp);
-        const rot = lerp(-3, 0, wp);
-        wingSpecimenImg.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
-        wingSpecimenImg.style.opacity = `${lerp(0.6, 1.0, wp).toFixed(2)}`;
+      // 6. Scroll Interaction #1: Unfurling Torn-Paper Wing Specimen + Rough.js-Style Hand-Sketched Ruler (Stop 02)
+      if (wingWidget) {
+        const wp = clamp((getElementProgress(wingWidget) - 0.14) / 0.44);
+        if (wingRulerLine) wingRulerLine.style.width = `${(14 + wp * 86).toFixed(1)}%`;
+        renderRoughRuler(wp);
+        metricWingspan.textContent = String(Math.round(wp * 102));
+        metricDaily.textContent = String(Math.round(wp * 320));
+        wingReadout.textContent = wp >= 0.96 ? 'MEASURED · 100%' : `UNFURLING · ${Math.round(wp * 100)}%`;
+        if (wingSpecimenImg) {
+          const sx = lerp(0.72, 1.0, wp);
+          const sy = lerp(0.86, 1.0, wp);
+          const rot = lerp(-3, 0, wp);
+          wingSpecimenImg.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+          wingSpecimenImg.style.opacity = `${lerp(0.6, 1.0, wp).toFixed(2)}`;
+        }
+      }
+
+      // 7. Scroll Interaction #2: Rotating Antique Torn-Paper Brass Compass Needle (Stop 03)
+      if (compassWidget && compassNeedle) {
+        const cp = clamp((getElementProgress(compassWidget) - 0.1) / 0.56);
+        const deg = lerp(-112, 18, cp);
+        compassNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 221.5 316)`);
+        const heading = Math.round(lerp(82, 198, cp));
+        compassDeg.textContent = cp > 0.85 ? `HDG ${heading}° SW · LOCKED` : `HDG ${heading}° SW`;
+      }
+
+      // 9. Scroll Interaction #4 (Part II): Gentle Auto-Peek on Winter/Summer Curtain
+      if (!userDraggedCurtain && setCurtainSplitFn && specBlockEl) {
+        const sp = getElementProgress(specBlockEl);
+        if (sp > 0.08 && sp < 0.85) {
+          const autoSplit = lerp(74, 34, clamp((sp - 0.16) / 0.45));
+          setCurtainSplitFn(autoSplit, { fromUser: false });
+        }
       }
     }
 
-    // 7. Scroll Interaction #2: Rotating Antique Torn-Paper Brass Compass Needle (Stop 03)
-    if (compassWidget && compassNeedle) {
-      const cp = clamp((getElementProgress(compassWidget) - 0.1) / 0.56);
-      const deg = lerp(-112, 18, cp);
-      compassNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 221.5 316)`);
-      const heading = Math.round(lerp(82, 198, cp));
-      compassDeg.textContent = cp > 0.85 ? `HDG ${heading}° SW · LOCKED` : `HDG ${heading}° SW`;
-    }
-
-    // 8. Scroll Interaction #3: 3D Pop-Up Museum Paper-Cut Shadowbox Diorama (Stop 04 — 云开见春城!)
-    if (climaxWrap && dioPavilion) {
+    // 8. Scroll Interaction #3: 3D Pop-Up Museum Paper-Cut Shadowbox Diorama (Only runs when scrolling or viewing Stop 04!)
+    if (climaxWrap && dioPavilion && (scrollDirty || activeWeatherClimate === 'kunming')) {
       const rawKp = getElementProgress(climaxWrap);
       const kp = smoothstep(0.08, 0.48, rawKp);
       const inv = 1 - kp;
@@ -1723,29 +1778,7 @@
       }
     }
 
-    // 9. Scroll Interaction #4 (Part II): Gentle Auto-Peek on Winter/Summer Curtain
-    if (!userDraggedCurtain && setCurtainSplitFn) {
-      const specBlock = document.getElementById('specimenBlock');
-      if (specBlock) {
-        const sp = getElementProgress(specBlock);
-        if (sp > 0.08 && sp < 0.85) {
-          const autoSplit = lerp(74, 34, clamp((sp - 0.16) / 0.45));
-          setCurtainSplitFn(autoSplit, { fromUser: false });
-        }
-      }
-    }
-
-    // 10. Ambient Weather & Shed Feathers Canvas (Exact active chapter climate matching!)
-    let activeWeatherClimate = 'hero';
-    const vhMid = window.innerHeight * 0.48;
-    const climateSections = document.querySelectorAll('section.scene[data-climate]');
-    for (let i = 0; i < climateSections.length; i++) {
-      const r = climateSections[i].getBoundingClientRect();
-      if (r.top <= vhMid && r.bottom >= vhMid) {
-        activeWeatherClimate = climateSections[i].dataset.climate || 'hero';
-        break;
-      }
-    }
+    // 10. Ambient Weather & Shed Feathers Canvas (Uses cached active chapter climate!)
     weather.render(activeWeatherClimate, velocity);
 
     requestAnimationFrame(frame);
@@ -2164,6 +2197,7 @@
     }
 
     function openSignatureStep() {
+      if (heroArt) heroArt.removeAttribute('loading');
       const rank = getRankForScore(score);
       finalScoreBadge.textContent = `护鸥挑战完成 · ${score} / ${questions.length}`;
       finalRankTitle.textContent = rank.title;
@@ -2597,6 +2631,7 @@
 
         certFormView.classList.add('hidden');
         certResultView.classList.remove('hidden');
+        startHoloLoop();
 
         sfx.playChime();
 
@@ -2616,14 +2651,19 @@
       if (e.key === 'Enter') issueCertificate();
     });
 
-    // pokemon-cards-css Inspired 2nd-Order Spring Physics + Multi-Layer Sparkle Foil!
+    // pokemon-cards-css Inspired 2nd-Order Spring Physics + Multi-Layer Sparkle Foil (On-demand loop!)
     const spring = {
       rx: 0, ry: 0, px: 50, py: 50, op: 0.28, spOp: 0.16,
       vrx: 0, vry: 0,
       trx: 0, try: 0, tpx: 50, tpy: 50, top: 0.28, tspOp: 0.16
     };
+    let holoLoopRunning = false;
 
     function stepHoloSpring() {
+      if (certResultView.classList.contains('hidden')) {
+        holoLoopRunning = false;
+        return;
+      }
       const k = 0.13;
       const d = 0.76;
       spring.vrx = (spring.vrx + (spring.trx - spring.rx) * k) * d;
@@ -2635,20 +2675,23 @@
       spring.op += (spring.top - spring.op) * 0.16;
       spring.spOp += (spring.tspOp - spring.spOp) * 0.16;
 
-      if (!certResultView.classList.contains('hidden')) {
-        holoCard.style.setProperty('--rx', `${spring.rx.toFixed(2)}deg`);
-        holoCard.style.setProperty('--ry', `${spring.ry.toFixed(2)}deg`);
-        holoCard.style.setProperty('--px', `${spring.px.toFixed(1)}%`);
-        holoCard.style.setProperty('--py', `${spring.py.toFixed(1)}%`);
-        // Opposite parallax drift on sparkle layer for true 3D foil depth!
-        holoCard.style.setProperty('--sx', `${(100 - spring.px).toFixed(1)}%`);
-        holoCard.style.setProperty('--sy', `${(100 - spring.py).toFixed(1)}%`);
-        holoCard.style.setProperty('--foil-op', spring.op.toFixed(3));
-        holoCard.style.setProperty('--sparkle-op', spring.spOp.toFixed(3));
-      }
+      holoCard.style.setProperty('--rx', `${spring.rx.toFixed(2)}deg`);
+      holoCard.style.setProperty('--ry', `${spring.ry.toFixed(2)}deg`);
+      holoCard.style.setProperty('--px', `${spring.px.toFixed(1)}%`);
+      holoCard.style.setProperty('--py', `${spring.py.toFixed(1)}%`);
+      // Opposite parallax drift on sparkle layer for true 3D foil depth!
+      holoCard.style.setProperty('--sx', `${(100 - spring.px).toFixed(1)}%`);
+      holoCard.style.setProperty('--sy', `${(100 - spring.py).toFixed(1)}%`);
+      holoCard.style.setProperty('--foil-op', spring.op.toFixed(3));
+      holoCard.style.setProperty('--sparkle-op', spring.spOp.toFixed(3));
       requestAnimationFrame(stepHoloSpring);
     }
-    requestAnimationFrame(stepHoloSpring);
+
+    function startHoloLoop() {
+      if (holoLoopRunning) return;
+      holoLoopRunning = true;
+      requestAnimationFrame(stepHoloSpring);
+    }
 
     function setHoloAngles(nx, ny) {
       spring.trx = clamp(-ny * 17, -16, 16);
@@ -3552,6 +3595,7 @@
     const heroEl = document.getElementById('sceneHero');
     const overlay = document.getElementById('vellumOverlay');
     const tiltStage = document.getElementById('vellumTiltStage');
+    const envelopeEl = document.getElementById('vellumEnvelope');
     const flapHinge = document.getElementById('vellumFlapHinge');
     const waxSealBtn = document.getElementById('vellumWaxSeal');
     const skipBtn = document.getElementById('vellumSkipBtn');
@@ -3583,6 +3627,9 @@
       if (phase !== 'sealed') return;
       clearTimers();
       scrollToHomeTop();
+      if (sfx && typeof sfx.prefetchRemainingSfx === 'function') {
+        sfx.prefetchRemainingSfx();
+      }
 
       // Phase 2: Wax seal cracks cleanly along jagged fracture line
       setPhase('breaking');
@@ -3616,6 +3663,7 @@
       timers.push(
         setTimeout(() => {
           scrollToHomeTop();
+          forceScrollSync = true;
           setPhase('pulling');
           heroEl?.classList.remove('envelope-active');
           sfx.playWingWhoosh();
@@ -3643,6 +3691,10 @@
     function skipEnvelopeInstant() {
       clearTimers();
       scrollToHomeTop();
+      forceScrollSync = true;
+      if (sfx && typeof sfx.prefetchRemainingSfx === 'function') {
+        sfx.prefetchRemainingSfx();
+      }
       flapHinge?.classList.add('behind-card');
       heroEl?.classList.remove('envelope-active');
       setPhase('revealed');
@@ -3669,10 +3721,10 @@
       sfx.playPaperTear(0.16);
     }
 
-    // Subtle 3D pointer tilt & directional frosted specular sheen while sealed
+    // Subtle 3D pointer tilt & directional frosted specular sheen while sealed (desktop mouse only)
     if (tiltStage) {
       overlay.addEventListener('pointermove', (e) => {
-        if (phase !== 'sealed') return;
+        if (phase !== 'sealed' || e.pointerType !== 'mouse') return;
         const rect = tiltStage.getBoundingClientRect();
         const nx = clamp(((e.clientX - rect.left) / rect.width - 0.5) * 2, -1, 1);
         const ny = clamp(((e.clientY - rect.top) / rect.height - 0.5) * 2, -1, 1);
@@ -3690,13 +3742,28 @@
       });
     }
 
-    waxSealBtn.addEventListener('click', unsealEnvelope);
+    waxSealBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      unsealEnvelope();
+    });
+    // Allow tapping anywhere on the envelope body on mobile for effortless instant unsealing!
+    envelopeEl?.addEventListener('click', unsealEnvelope);
     skipBtn?.addEventListener('click', skipEnvelopeInstant);
     replayBtn?.addEventListener('click', replayEnvelope);
   }
 
+  function initDesktopAmbientBg() {
+    if (window.innerWidth <= 560) return;
+    ambientSlides.forEach((slide) => {
+      if (slide.dataset.bg && !slide.style.backgroundImage) {
+        slide.style.backgroundImage = `url('${slide.dataset.bg}')`;
+      }
+    });
+  }
+
   function boot() {
     scrollToHomeTop();
+    initDesktopAmbientBg();
     initObservers();
     initVellumEnvelope();
     initArtInteractions();

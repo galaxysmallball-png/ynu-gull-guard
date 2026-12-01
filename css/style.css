@@ -6604,3 +6604,73 @@ body {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* ==========================================================================
+   MOBILE & TOUCH GPU FAST-PATH (Zero Tap Delay, Instant Envelope, Locked 60fps)
+   ========================================================================== */
+.vellum-overlay,
+.vellum-envelope,
+.vellum-wax-seal,
+.vellum-skip-btn,
+button {
+  touch-action: manipulation;
+}
+
+.vellum-envelope {
+  cursor: pointer;
+}
+
+@media (max-width: 560px), (hover: none) and (pointer: coarse) {
+  /* Hide desktop gallery wall completely so phones never composite 8 fullscreen blur(42px) layers */
+  .desktop-ambient-bg {
+    display: none !important;
+  }
+
+  /* Disable fullscreen SVG feTurbulence software rasterization on mobile WebViews */
+  .paper-grain,
+  .vellum-grain-layer {
+    display: none !important;
+  }
+
+  /* Keep luminous frosted vellum look without stacked mobile backdrop-filter GPU stalls */
+  .vellum-back {
+    background: rgba(255, 252, 247, 0.86);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .vellum-frost-mask {
+    background: linear-gradient(180deg, rgba(255, 253, 249, 0.72) 0%, rgba(250, 243, 232, 0.84) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .vellum-flap-frost {
+    background: linear-gradient(180deg, rgba(255, 253, 249, 0.86) 0%, rgba(248, 240, 228, 0.78) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .vellum-top-pill,
+  .replay-envelope-btn,
+  .hud-hairline {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(252, 247, 238, 0.94);
+  }
+
+  .vellum-card.vellum-cutout-packet {
+    filter: none;
+    will-change: transform, opacity;
+  }
+
+  .vellum-flap-body,
+  .pkt-item {
+    filter: none;
+  }
+
+  /* Simplify 5-pass stacked drop-shadow on mobile camellia cutout to 1 crisp pass */
+  .piece-camellia img {
+    filter: drop-shadow(0 6px 10px rgba(56, 32, 16, 0.2));
+  }
+}

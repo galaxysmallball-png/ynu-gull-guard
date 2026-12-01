@@ -53,43 +53,52 @@
       this.htmlPool = {};
       this.sfxMasterGain = null;
 
-      // Streaming HTML5 Audio element for live-recorded acoustic BGM
+      // Streaming HTML5 Audio element for live-recorded acoustic BGM (strictly lazy — 0 bytes before user tap!)
       this.bgmEl = null;
       this.bgmFadeRaf = null;
       this.ambientGullTimer = null;
       this.pausedByVisibility = false;
+      this.sfxPrefetchedAll = false;
 
       this.initBgmElement();
-      this.prefetchSfx();
+      this.prefetchEnvelopeSfx();
       this.bindVisibilityHandler();
     }
 
     initBgmElement() {
       if (typeof Audio === 'undefined') return;
-      const el = new Audio(BGM_SRC);
+      const el = new Audio();
       el.loop = true;
-      el.preload = 'auto';
+      el.preload = 'none';
       el.volume = 0;
       el.setAttribute('playsinline', 'true');
       el.setAttribute('webkit-playsinline', 'true');
       this.bgmEl = el;
     }
 
-    prefetchSfx() {
-      const canFetch = typeof fetch === 'function' && window.location && window.location.protocol !== 'file:';
-      Object.keys(SFX_MANIFEST).forEach((key) => {
-        const url = SFX_MANIFEST[key];
+    ensureBgmSrc() {
+      if (!this.bgmEl || this.bgmEl.dataset.srcLoaded) return;
+      this.bgmEl.src = BGM_SRC;
+      this.bgmEl.preload = 'auto';
+      this.bgmEl.dataset.srcLoaded = '1';
+    }
 
-        // Lightweight HTML5 Audio fallback (guarantees instant playback on first tap or file://)
+    prefetchKeys(keys) {
+      const canFetch = typeof fetch === 'function' && window.location && window.location.protocol !== 'file:';
+      keys.forEach((key) => {
+        if (this.rawBuffers[key] || this.htmlPool[key]) return;
+        const url = SFX_MANIFEST[key];
+        if (!url) return;
+
+        // Lightweight HTML5 Audio fallback (preload='none' so it never contends with first-screen images!)
         if (typeof Audio !== 'undefined') {
           try {
             const a = new Audio(url);
-            a.preload = 'auto';
+            a.preload = 'none';
             this.htmlPool[key] = a;
           } catch (_) {}
         }
 
-        // Prefetch raw bytes over HTTP so Web Audio decoding is instantaneous on first gesture
         if (canFetch) {
           fetch(url)
             .then((res) => (res.ok ? res.arrayBuffer() : null))
@@ -102,6 +111,23 @@
             .catch(() => {});
         }
       });
+    }
+
+    // Only prefetch the 2 tiny (~14 KB total) envelope SFX after initial render so mobile first paint stays instant!
+    prefetchEnvelopeSfx() {
+      const start = () => this.prefetchKeys(['waxOpen', 'paperFlip1']);
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(start, { timeout: 1200 });
+      } else {
+        setTimeout(start, 650);
+      }
+    }
+
+    // Load remaining SFX lazily only AFTER user interacts with the page
+    prefetchRemainingSfx() {
+      if (this.sfxPrefetchedAll) return;
+      this.sfxPrefetchedAll = true;
+      this.prefetchKeys(Object.keys(SFX_MANIFEST));
     }
 
     bindVisibilityHandler() {
@@ -187,6 +213,7 @@
     // Play a real sampled MP3 via Web Audio buffer (zero-latency polyphonic) with instant HTML5 fallback
     playSample(key, opts = {}) {
       if (!this.enabled) return;
+      this.prefetchKeys([key]);
       const volume = typeof opts.volume === 'number' ? opts.volume : 0.6;
       const rate = typeof opts.rate === 'number' ? opts.rate : 1.0;
       const delaySec = typeof opts.delay === 'number' ? opts.delay : 0;
@@ -275,8 +302,10 @@
     startMusic() {
       if (!this.enabled || !this.musicEnabled) return false;
       this.ensureContext();
+      this.prefetchRemainingSfx();
       if (!this.bgmEl) this.initBgmElement();
       if (!this.bgmEl) return false;
+      this.ensureBgmSrc();
 
       this.pausedByVisibility = false;
       if (!this.musicPlaying || this.bgmEl.paused) {

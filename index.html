@@ -18,19 +18,19 @@
     }
     window.scrollTo(0, 0);
   </script>
-  <link rel="stylesheet" href="css/style.css?v=launch_v2" />
+  <link rel="stylesheet" href="css/style.css?v=perf_v3" />
 </head>
 <body>
-    <!-- Desktop Ambient Blurred Art Backdrop (Crossfades softly with active stop's painting) -->
+    <!-- Desktop Ambient Blurred Art Backdrop (Lazy-loaded on desktop > 560px only; 0 bytes on mobile!) -->
   <div class="desktop-ambient-bg" id="desktopAmbientBg" aria-hidden="true">
-    <div class="ambient-slide active" data-amb="hero" style="background-image:url('assets/images/hero-cover.jpg')"></div>
-    <div class="ambient-slide" data-amb="baikal" style="background-image:url('assets/images/stop-baikal.jpg')"></div>
-    <div class="ambient-slide" data-amb="steppe" style="background-image:url('assets/images/stop-steppe.jpg')"></div>
-    <div class="ambient-slide" data-amb="river" style="background-image:url('assets/images/stop-yellowriver.jpg')"></div>
-    <div class="ambient-slide" data-amb="kunming" style="background-image:url('assets/images/hero-cover.jpg')"></div>
-    <div class="ambient-slide" data-amb="guide" style="background-image:url('assets/images/gull-summer.jpg')"></div>
-    <div class="ambient-slide" data-amb="feed" style="background-image:url('assets/images/gull-feed-happy.jpg')"></div>
-    <div class="ambient-slide" data-amb="cert" style="background-image:url('assets/images/hero-cover.jpg')"></div>
+    <div class="ambient-slide active" data-amb="hero" data-bg="assets/images/hero-cover.jpg"></div>
+    <div class="ambient-slide" data-amb="baikal" data-bg="assets/images/stop-baikal.jpg"></div>
+    <div class="ambient-slide" data-amb="steppe" data-bg="assets/images/stop-steppe.jpg"></div>
+    <div class="ambient-slide" data-amb="river" data-bg="assets/images/stop-yellowriver.jpg"></div>
+    <div class="ambient-slide" data-amb="kunming" data-bg="assets/images/hero-cover.jpg"></div>
+    <div class="ambient-slide" data-amb="guide" data-bg="assets/images/gull-summer.jpg"></div>
+    <div class="ambient-slide" data-amb="feed" data-bg="assets/images/gull-feed-happy.jpg"></div>
+    <div class="ambient-slide" data-amb="cert" data-bg="assets/images/hero-cover.jpg"></div>
   </div>
 
   <!-- Main Mobile-First Editorial Journal Column (Edge-to-Edge on Mobile, Gallery Artbook on Desktop) -->
@@ -148,9 +148,9 @@
       <div class="soaring-gull has-sprite" id="soaringGull">
         <!-- 3 anatomically symmetrical torn-paper frames (Up -> Level Glide -> Symmetrical Down) -->
         <div class="gull-frame-stack" id="gullFrameStack">
-          <img src="assets/images/gull-flap-1.png" class="gull-flap-frame" id="gullFrameUp" alt="" />
-          <img src="assets/images/gull-flap-2.png" class="gull-flap-frame" id="gullFrameMid" alt="" style="opacity:1;" />
-          <img src="assets/images/gull-flap-3.png" class="gull-flap-frame" id="gullFrameDown" alt="" />
+          <img decoding="async" src="assets/images/gull-flap-1.png" class="gull-flap-frame" id="gullFrameUp" alt="" />
+          <img decoding="async" src="assets/images/gull-flap-2.png" class="gull-flap-frame" id="gullFrameMid" alt="" style="opacity:1;" />
+          <img decoding="async" src="assets/images/gull-flap-3.png" class="gull-flap-frame" id="gullFrameDown" alt="" />
         </div>
       </div>
     </div>
@@ -165,7 +165,7 @@
            ===================================================================== -->
       <section class="scene scene-hero envelope-active" id="sceneHero" data-climate="hero">
         <!-- Hidden reference preload for Part IV high-res Canvas Certificate poster -->
-        <img src="assets/images/hero-cover.jpg" id="heroArtwork" class="hidden" alt="" />
+        <img src="assets/images/hero-cover.jpg" id="heroArtwork" class="hidden" loading="lazy" decoding="async" alt="" />
 
         <!-- Pure Handcrafted Warm Cotton Paper Backdrop + Subtle Cartography Hairlines (ZERO AI full-poster!) -->
         <div class="hero-paper-canvas" aria-hidden="true">
@@ -185,7 +185,7 @@
             style="--sx: 96px; --sy: 148px; --sr: -26deg; --fr: 0deg; --sd: 55ms;"
             title="春城暖阳 · 昆明冬日午后暖阳常达 +16°C">
             <div class="piece-float idle-sun">
-              <img src="assets/images/hero-sun.png" alt="手工撕纸暖阳" />
+              <img decoding="async" src="assets/images/hero-sun.png" alt="手工撕纸暖阳" />
             </div>
           </div>
 
@@ -194,14 +194,14 @@
             style="--sx: 138px; --sy: 112px; --sr: -14deg; --fr: -2deg; --sd: 145ms;"
             title="高原冬云 · 滇池上空的清澈流云">
             <div class="piece-float idle-cloud-l">
-              <img src="assets/images/hero-cloud.png" alt="手工撕纸白云" />
+              <img decoding="async" src="assets/images/hero-cloud.png" alt="手工撕纸白云" />
             </div>
           </div>
           <div class="collage-piece piece-cloud-r" data-depth="0.20"
             style="--sx: -146px; --sy: 96px; --sr: 16deg; --fr: 2deg; --sd: 185ms;"
             title="暖冬流云 · 托起南迁候鸟的上升气流">
             <div class="piece-float idle-cloud-r">
-              <img src="assets/images/hero-cloud.png" alt="手工撕纸白云" class="flip-x" />
+              <img decoding="async" src="assets/images/hero-cloud.png" alt="手工撕纸白云" class="flip-x" />
             </div>
           </div>
 
@@ -210,7 +210,7 @@
             style="--sx: 0px; --sy: -92px; --sr: -5deg; --fr: 0deg; --sd: 120ms;"
             title="西山睡美人 · 滇池西岸绵延远黛">
             <div class="piece-float">
-              <img src="assets/images/hero-mountains.png" alt="昆明西山远黛手工撕纸山峦" />
+              <img decoding="async" src="assets/images/hero-mountains.png" alt="昆明西山远黛手工撕纸山峦" />
             </div>
           </div>
 
@@ -219,7 +219,7 @@
             style="--sx: -24px; --sy: -158px; --sr: 6deg; --fr: 0deg; --sd: 195ms;"
             title="滇池碧波 · 五百里滇池奔来眼底">
             <div class="piece-float idle-wave-b">
-              <img src="assets/images/hero-waves.png" alt="滇池远景撕纸水波" />
+              <img decoding="async" src="assets/images/hero-waves.png" alt="滇池远景撕纸水波" />
             </div>
           </div>
 
@@ -228,7 +228,7 @@
             style="--sx: 26px; --sy: -76px; --sr: -11deg; --fr: -0.6deg; --sd: 85ms;"
             title="昆明大观楼 · 四十余载红嘴鸥赴约地标">
             <div class="piece-float">
-              <img src="assets/images/hero-pavilion.png" alt="昆明大观楼手工撕纸拼贴主体" />
+              <img decoding="async" src="assets/images/hero-pavilion.png" alt="昆明大观楼手工撕纸拼贴主体" />
             </div>
           </div>
 
@@ -237,7 +237,7 @@
             style="--sx: 112px; --sy: 68px; --sr: -28deg; --fr: -7deg; --sd: 115ms;"
             title="伴飞冬羽红嘴鸥 · 结伴越冬的灵动身影">
             <div class="piece-float idle-gull-side">
-              <img src="assets/images/hero-gull-side.png" alt="伴飞冬羽红嘴鸥撕纸剪贴画" />
+              <img decoding="async" src="assets/images/hero-gull-side.png" alt="伴飞冬羽红嘴鸥撕纸剪贴画" />
             </div>
           </div>
 
@@ -246,7 +246,7 @@
             style="--sx: 146px; --sy: -12px; --sr: -48deg; --fr: 18deg; --sd: 270ms;"
             title="科研环志白羽 · 跨越 3,420 公里的信物">
             <div class="piece-float idle-feather">
-              <img src="assets/images/sticker-feather-band.png" alt="红嘴鸥羽毛与环志贴纸" />
+              <img decoding="async" src="assets/images/sticker-feather-band.png" alt="红嘴鸥羽毛与环志贴纸" />
             </div>
           </div>
 
@@ -255,7 +255,7 @@
             style="--sx: -128px; --sy: 188px; --sr: -34deg; --fr: 8deg; --sd: 140ms;"
             title="冬日护鸥纪念邮票 · 来自大观公园的春城来信">
             <div class="piece-float">
-              <img src="assets/images/hero-stamp.png" alt="红嘴鸥复古锯齿邮票" />
+              <img decoding="async" src="assets/images/hero-stamp.png" alt="红嘴鸥复古锯齿邮票" />
             </div>
           </div>
 
@@ -264,7 +264,7 @@
             style="--sx: -116px; --sy: -168px; --sr: 18deg; --fr: -2deg; --sd: 235ms;"
             title="滇池小木舟 · 碧波荡漾与鸥同行">
             <div class="piece-float idle-boat">
-              <img src="assets/images/hero-boat.png" alt="滇池复古手撕小木舟" />
+              <img decoding="async" src="assets/images/hero-boat.png" alt="滇池复古手撕小木舟" />
             </div>
           </div>
 
@@ -273,7 +273,7 @@
             style="--sx: -78px; --sy: 66px; --sr: 24deg; --fr: -4deg; --sd: 0ms;"
             title="冬羽红嘴鸥主角 · 白头黑耳点与朱红喙">
             <div class="piece-float idle-gull-lead">
-              <img src="assets/images/hero-gull-lead.png" alt="展翅冬羽红嘴鸥主角撕纸剪贴画" />
+              <img decoding="async" src="assets/images/hero-gull-lead.png" alt="展翅冬羽红嘴鸥主角撕纸剪贴画" />
             </div>
           </div>
 
@@ -282,7 +282,7 @@
             style="--sx: 20px; --sy: -206px; --sr: -6deg; --fr: 0deg; --sd: 225ms;"
             title="滇池近景浪花 · 温柔托起春城冬日画卷">
             <div class="piece-float idle-wave-f">
-              <img src="assets/images/hero-waves.png" alt="滇池近景深蓝撕纸水波" class="flip-x" />
+              <img decoding="async" src="assets/images/hero-waves.png" alt="滇池近景深蓝撕纸水波" class="flip-x" />
             </div>
           </div>
 
@@ -291,7 +291,7 @@
             style="--sx: 158px; --sy: -102px; --sr: -32deg; --fr: 16deg; --sd: 265ms;"
             title="金银杏与春城柳 · 深秋初冬大观长堤的迎客礼">
             <div class="piece-float idle-ginkgo">
-              <img src="assets/images/hero-ginkgo.png" alt="金银杏与柳丝手撕剪贴画" />
+              <img decoding="async" src="assets/images/hero-ginkgo.png" alt="金银杏与柳丝手撕剪贴画" />
             </div>
           </div>
 
@@ -300,7 +300,7 @@
             style="--sx: -134px; --sy: -214px; --sr: 36deg; --fr: -10deg; --sd: 295ms;"
             title="昆明市花红山茶 · 与冬日红嘴鸥共赴暖冬">
             <div class="piece-float idle-camellia">
-              <img src="assets/images/sticker-camellia.png" alt="昆明红山茶撕纸贴纸" />
+              <img decoding="async" src="assets/images/sticker-camellia.png" alt="昆明红山茶撕纸贴纸" />
             </div>
           </div>
         </div>
@@ -398,14 +398,14 @@
 
               <!-- Layer 3: Genuine Stacked Single-Element Cutout Packet Inside the Frosted Pocket! -->
               <div class="vellum-card vellum-cutout-packet" id="vellumCard" aria-hidden="true">
-                <img src="assets/images/hero-sun.png" class="pkt-item pkt-sun" alt="" />
-                <img src="assets/images/hero-cloud.png" class="pkt-item pkt-cloud" alt="" />
-                <img src="assets/images/hero-stamp.png" class="pkt-item pkt-stamp" alt="" />
-                <img src="assets/images/hero-pavilion.png" class="pkt-item pkt-pavilion" alt="" />
-                <img src="assets/images/hero-gull-lead.png" class="pkt-item pkt-gull" alt="" />
-                <img src="assets/images/hero-ginkgo.png" class="pkt-item pkt-ginkgo" alt="" />
-                <img src="assets/images/hero-waves.png" class="pkt-item pkt-waves" alt="" />
-                <img src="assets/images/sticker-camellia.png" class="pkt-item pkt-camellia" alt="" />
+                <img decoding="async" src="assets/images/hero-sun.png" class="pkt-item pkt-sun" alt="" />
+                <img decoding="async" src="assets/images/hero-cloud.png" class="pkt-item pkt-cloud" alt="" />
+                <img decoding="async" src="assets/images/hero-stamp.png" class="pkt-item pkt-stamp" alt="" />
+                <img decoding="async" src="assets/images/hero-pavilion.png" class="pkt-item pkt-pavilion" alt="" />
+                <img decoding="async" src="assets/images/hero-gull-lead.png" class="pkt-item pkt-gull" alt="" />
+                <img decoding="async" src="assets/images/hero-ginkgo.png" class="pkt-item pkt-ginkgo" alt="" />
+                <img decoding="async" src="assets/images/hero-waves.png" class="pkt-item pkt-waves" alt="" />
+                <img decoding="async" src="assets/images/sticker-camellia.png" class="pkt-item pkt-camellia" alt="" />
               </div>
 
               <!-- Layer 4: Front Frosted Translucent Vellum Pocket (Sits ABOVE cutouts so lower pieces stay frosted-blurred!) -->
@@ -604,7 +604,7 @@
             data-art-note="十月上旬，西伯利亚寒潮南下，湖岸凝结薄冰。红嘴鸥成群振翅离开繁殖湿地，开启跨越国界的万里南迁。">
             <span class="paper-tape tape-frost" aria-hidden="true"></span>
             <div class="plate-canvas torn-mask-a has-photo">
-              <img src="assets/images/stop-baikal.jpg" class="plate-photo-overlay" alt="西伯利亚贝加尔湖复古拼贴风景" />
+              <img loading="lazy" decoding="async" src="assets/images/stop-baikal.jpg" class="plate-photo-overlay" alt="西伯利亚贝加尔湖复古拼贴风景" />
               <span class="plate-loupe-chip" aria-hidden="true">⊕ 赏画</span>
             </div>
             <figcaption class="plate-caption">
@@ -623,7 +623,7 @@
           <div class="journal-entry entry-left entry-with-sticker reveal-up">
             <div class="sticker-float-wrap sticker-baikal-feather parallax-item" data-speed="-0.025" data-tilt="7" title="红嘴鸥羽毛与鸟类科研环志">
               <span class="mini-tape-strip" aria-hidden="true"></span>
-              <img src="assets/images/sticker-feather-band.png" alt="手工撕纸红嘴鸥羽毛与复古黄铜环志贴纸" class="diecut-sticker-img" />
+              <img loading="lazy" decoding="async" src="assets/images/sticker-feather-band.png" alt="手工撕纸红嘴鸥羽毛与复古黄铜环志贴纸" class="diecut-sticker-img" />
             </div>
             <p class="entry-lead">
               十月的贝加尔湖吹来第一缕零下寒风。湖岸开始结起薄冰，水面的鱼群潜入深处。
@@ -633,7 +633,7 @@
             </p>
             <div class="baikal-climate-row">
               <div class="sticker-float-wrap sticker-baikal-thermo parallax-item" data-speed="-0.05" data-tilt="-3" title="西伯利亚初霜 · -4°C 寒潮触发红嘴鸥南迁">
-                <img src="assets/images/sticker-frost-thermo.png" alt="手工撕纸复古木质温度计与冰晶雪花贴纸" class="diecut-sticker-img soft-rim" />
+                <img loading="lazy" decoding="async" src="assets/images/sticker-frost-thermo.png" alt="手工撕纸复古木质温度计与冰晶雪花贴纸" class="diecut-sticker-img soft-rim" />
                 <span class="sticker-micro-tag">-4°C · 启程信号</span>
               </div>
               <div class="margin-note">
@@ -690,7 +690,7 @@
             data-art-note="穿越蒙古高原与荒漠后，乌梁素海成为秋日迁徙线上宝贵的淡水补给站，金色芦苇丛中鸥群短暂休憩，积蓄南下体能。">
             <span class="paper-tape tape-ochre" aria-hidden="true"></span>
             <div class="plate-canvas torn-mask-b has-photo">
-              <img src="assets/images/stop-steppe.jpg" class="plate-photo-overlay" alt="内蒙古高原乌梁素海湿地复古拼贴风景" />
+              <img loading="lazy" decoding="async" src="assets/images/stop-steppe.jpg" class="plate-photo-overlay" alt="内蒙古高原乌梁素海湿地复古拼贴风景" />
               <span class="plate-loupe-chip" aria-hidden="true">⊕ 赏画</span>
             </div>
             <figcaption class="plate-caption">
@@ -713,7 +713,7 @@
 
             <!-- Genuine Hand-Torn Paper Wing Specimen that Unfurls on Scroll! -->
             <div class="wing-specimen-stage">
-              <img
+              <img loading="lazy" decoding="async"
                 src="assets/images/sticker-wing-specimen.png"
                 alt="手工撕纸红嘴鸥舒展单翼标本"
                 class="wing-specimen-img"
@@ -751,7 +751,7 @@
                 </p>
               </div>
               <div class="sticker-float-wrap sticker-steppe-reeds parallax-item" data-speed="-0.06" data-tilt="2" title="乌梁素海湿地 · 芦苇丛与小鱼是长途迁徙的宝贵补给">
-                <img src="assets/images/sticker-wetland-reeds.png" alt="手工撕纸乌梁素海金色芦苇与跃水银鱼贴纸" class="diecut-sticker-img soft-rim" />
+                <img loading="lazy" decoding="async" src="assets/images/sticker-wetland-reeds.png" alt="手工撕纸乌梁素海金色芦苇与跃水银鱼贴纸" class="diecut-sticker-img soft-rim" />
               </div>
             </div>
           </div>
@@ -804,7 +804,7 @@
             data-art-note="十一月上旬，鸥群循着黄河与川陕河谷南下。它们凭借地球磁场感应与河流地形记忆，稳稳指向温暖的云贵高原。">
             <span class="paper-tape tape-teal" aria-hidden="true"></span>
             <div class="plate-canvas torn-mask-a has-photo">
-              <img src="assets/images/stop-yellowriver.jpg" class="plate-photo-overlay" alt="宁夏银川黄河湿地走廊复古拼贴风景" />
+              <img loading="lazy" decoding="async" src="assets/images/stop-yellowriver.jpg" class="plate-photo-overlay" alt="宁夏银川黄河湿地走廊复古拼贴风景" />
               <span class="plate-loupe-chip" aria-hidden="true">⊕ 赏画</span>
             </div>
             <figcaption class="plate-caption">
@@ -822,7 +822,7 @@
           <div class="scroll-widget compass-widget" id="compassWidget">
             <div class="compass-dial-col">
               <div class="antique-compass-shell sticker-float-wrap" id="compassShellBtn" title="生物地磁罗盘 · 已锁定西南偏南 198° 昆明方向">
-                <img
+                <img loading="lazy" decoding="async"
                   src="assets/images/sticker-brass-compass.png"
                   alt="手工撕纸复古黄铜罗盘表盘"
                   class="compass-dial-img"
@@ -890,7 +890,7 @@
               data-art-title="候鸟视网膜视锥细胞 · 隐花色素磁感应"
               data-art-meta="FIG. 03B · AVIAN RETINAL CONE & CRYPTOCHROME-4"
               data-art-note="科学研究表明，候鸟视网膜视锥感光细胞内富含隐花色素蛋白（Cryptochrome-4）。在微弱蓝光照射下，蛋白内部形成的量子自由基对会随地球磁场倾角发生变化，使候鸟仿佛能在视野中“看见”地磁航向。">
-              <img
+              <img loading="lazy" decoding="async"
                 src="assets/images/sticker-retina-cell.png"
                 alt="手工撕纸候鸟视网膜视锥感光细胞与隐花色素蛋白剖面标本"
                 class="bio-cell-img"
@@ -949,38 +949,38 @@
                 <div class="diorama-sky-glow" id="dioGlow" aria-hidden="true"></div>
 
                 <!-- Layer 1: Rising Apricot-Vermilion Winter Sun -->
-                <img src="assets/images/hero-sun.png" alt="昆明冬日暖阳" class="dio-layer dio-sun" id="dioSun" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-sun.png" alt="昆明冬日暖阳" class="dio-layer dio-sun" id="dioSun" />
 
                 <!-- Layer 2: Parting Hand-Torn Cotton Clouds (Part left & right on scroll!) -->
-                <img src="assets/images/hero-cloud.png" alt="散开的春城云朵" class="dio-layer dio-cloud-l" id="dioCloudL" />
-                <img src="assets/images/hero-cloud.png" alt="散开的春城云朵" class="dio-layer dio-cloud-r" id="dioCloudR" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-cloud.png" alt="散开的春城云朵" class="dio-layer dio-cloud-l" id="dioCloudL" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-cloud.png" alt="散开的春城云朵" class="dio-layer dio-cloud-r" id="dioCloudR" />
 
                 <!-- Layer 3: Xishan Western Hills Distant Ridge -->
-                <img src="assets/images/hero-mountains.png" alt="昆明西山远黛" class="dio-layer dio-mountains" id="dioMountains" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-mountains.png" alt="昆明西山远黛" class="dio-layer dio-mountains" id="dioMountains" />
 
                 <!-- Layer 4: Back Dianchi Lake Torn-Paper Waves -->
-                <img src="assets/images/hero-waves.png" alt="滇池远景水波" class="dio-layer dio-waves-back" id="dioWavesBack" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-waves.png" alt="滇池远景水波" class="dio-layer dio-waves-back" id="dioWavesBack" />
 
                 <!-- Layer 5: 3D Pop-Up Kunming Daguan Pavilion (Folds upright in 3D on scroll!) -->
-                <img src="assets/images/hero-pavilion.png" alt="昆明大观楼立体纸雕" class="dio-layer dio-pavilion" id="dioPavilion" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-pavilion.png" alt="昆明大观楼立体纸雕" class="dio-layer dio-pavilion" id="dioPavilion" />
 
                 <!-- Layer 6: Gliding Wooden Lakeside Skiff (Nestled between wave crests) -->
-                <img src="assets/images/hero-boat.png" alt="滇池小木舟" class="dio-layer dio-boat" id="dioBoat" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-boat.png" alt="滇池小木舟" class="dio-layer dio-boat" id="dioBoat" />
 
                 <!-- Layer 7: Front Prussian-Blue Dianchi Waves -->
-                <img src="assets/images/hero-waves.png" alt="滇池近景浪花" class="dio-layer dio-waves-front" id="dioWavesFront" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-waves.png" alt="滇池近景浪花" class="dio-layer dio-waves-front" id="dioWavesFront" />
 
                 <!-- Layer 8: Arrival Red-Billed Gulls Swooping Across Dusk Sky -->
-                <img src="assets/images/hero-gull-side.png" alt="归巢伴飞红嘴鸥" class="dio-layer dio-gull-side" id="dioGullSide" />
-                <img src="assets/images/hero-gull-lead.png" alt="抵滇展翅红嘴鸥" class="dio-layer dio-gull-lead" id="dioGullLead" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-gull-side.png" alt="归巢伴飞红嘴鸥" class="dio-layer dio-gull-side" id="dioGullSide" />
+                <img loading="lazy" decoding="async" src="assets/images/hero-gull-lead.png" alt="抵滇展翅红嘴鸥" class="dio-layer dio-gull-lead" id="dioGullLead" />
 
                 <!-- Subtle Recessed Inner Shadowbox Bevel -->
                 <div class="diorama-inner-bevel" aria-hidden="true"></div>
               </div>
 
               <!-- 3D Pop-Out Foreground Botanical Corners Breaking Past the Recessed Mat Frame! -->
-              <img src="assets/images/hero-ginkgo.png" alt="金银杏柳枝" class="dio-pop-ginkgo" id="dioGinkgo" aria-hidden="true" />
-              <img src="assets/images/sticker-camellia.png" alt="昆明红山茶" class="dio-pop-camellia" id="dioCamellia" aria-hidden="true" />
+              <img loading="lazy" decoding="async" src="assets/images/hero-ginkgo.png" alt="金银杏柳枝" class="dio-pop-ginkgo" id="dioGinkgo" aria-hidden="true" />
+              <img loading="lazy" decoding="async" src="assets/images/sticker-camellia.png" alt="昆明红山茶" class="dio-pop-camellia" id="dioCamellia" aria-hidden="true" />
 
               <!-- Arrival Vermilion Seal tucked cleanly in bottom-right mat corner -->
               <div class="arrival-seal" id="arrivalSeal" data-stamp-trigger title="点击重盖抵达印章">
@@ -999,7 +999,7 @@
           <!-- Deep Editorial Story of the 1985 Kunming Promise + Real Torn-Paper Camellia Sprig -->
           <div class="journal-entry entry-climax entry-with-camellia reveal-up">
             <div class="sticker-float-wrap sticker-kunming-camellia parallax-item" data-speed="-0.025" data-tilt="-5" title="昆明市花 · 朱砂红山茶花">
-              <img src="assets/images/sticker-camellia.png" alt="手工撕纸昆明红山茶花贴纸" class="diecut-sticker-img" />
+              <img loading="lazy" decoding="async" src="assets/images/sticker-camellia.png" alt="手工撕纸昆明红山茶花贴纸" class="diecut-sticker-img" />
             </div>
             <p class="entry-lead">
               1985 年 11 月，上万只红嘴鸥首次成群飞入昆明城区。那天起，一座城与一群野生候鸟之间，有了一场跨越 <strong class="ink-mark">四十余个冬天</strong> 的温柔守候。
@@ -1013,7 +1013,7 @@
           <div class="daguan-ticket-section reveal-up" id="daguanTicketWrap">
             <div class="daguan-ticket-card sticker-float-wrap" title="1985—2026 · 昆明大观公园相伴 41 载纪念票根">
               <span class="paper-tape tape-ticket-top" aria-hidden="true"></span>
-              <img
+              <img loading="lazy" decoding="async"
                 src="assets/images/sticker-1985-ticket.png"
                 alt="1985年昆明大观公园复古打孔纪念门票贴纸"
                 class="daguan-ticket-img"
@@ -1327,7 +1327,7 @@
           <!-- Hand-Pasted Daguan Park Landmark Vignette + Closing Whisper Leading to Part III -->
           <div class="part2-outro part2-outro-illustrated">
             <button type="button" class="daguan-sticker-btn sticker-pavilion-card" data-sticker-action="gull" data-sticker-toast="✦ 临水绿瓦观鸥亭 · 停在飞檐上晒冬日暖阳的五只红嘴鸥" aria-label="大观公园临水绿瓦观鸥亭剪贴纸">
-              <img src="assets/images/sticker-daguan-pavilion.png" alt="大观公园临水绿瓦红柱五鸥亭手工撕纸剪贴纸" />
+              <img loading="lazy" decoding="async" src="assets/images/sticker-daguan-pavilion.png" alt="大观公园临水绿瓦红柱五鸥亭手工撕纸剪贴纸" />
               <span class="sticker-mini-cap">观鸥古亭 · 轻点听鸥鸣</span>
             </button>
             <div class="part2-outro-copy">
@@ -1372,7 +1372,7 @@
               <h2 class="chapter-title">哪些美食能端上小鸥的冬日餐桌？</h2>
             </div>
             <button type="button" class="daguan-sticker-btn sticker-plaque-badge" data-sticker-action="daguan-modal" aria-label="点击大观楼门匾与天下第一长联贴纸查看大观楼介绍">
-              <img src="assets/images/sticker-daguan-plaque.png" alt="大观楼朱红金匾与五百里滇池长联手工撕纸贴纸" />
+              <img loading="lazy" decoding="async" src="assets/images/sticker-daguan-plaque.png" alt="大观楼朱红金匾与五百里滇池长联手工撕纸贴纸" />
               <span class="sticker-mini-cap">点匾读长联 ↗</span>
             </button>
           </div>
@@ -1443,7 +1443,7 @@
         <!-- Hand-Pasted Daguan Park Three-Arch Stone Bridge Vignette Bridging Into Part IV -->
         <div class="daguan-bridge-vignette reveal-up">
           <button type="button" class="daguan-sticker-btn sticker-bridge-banner" data-sticker-action="gull" data-sticker-toast="✦ 大观公园三孔白石拱桥 · 冬日红嘴鸥最爱停驻的滇池水岸桥栏" aria-label="大观公园三孔白石拱桥剪贴纸">
-            <img src="assets/images/sticker-daguan-bridge.png" alt="大观公园三孔白石拱桥与栏杆红嘴鸥手工撕纸剪贴纸" />
+            <img loading="lazy" decoding="async" src="assets/images/sticker-daguan-bridge.png" alt="大观公园三孔白石拱桥与栏杆红嘴鸥手工撕纸剪贴纸" />
           </button>
           <span class="bridge-vignette-note">DAGUAN STONE BRIDGE · 文明投喂毕，迈过三孔石桥领取专属护鸥证 ↓</span>
         </div>
@@ -1466,7 +1466,7 @@
         <div class="bg-decor-layer" aria-hidden="true">
           <div class="sun-glow-orb parallax-item" data-speed="-0.1"></div>
           <div class="halftone-cloud cloud-cert-1 parallax-item" data-speed="-0.08"></div>
-          <img src="assets/images/hero-ginkgo.png" alt="" class="cert-bg-ginkgo parallax-item" data-speed="-0.06" data-tilt="14" />
+          <img loading="lazy" decoding="async" src="assets/images/hero-ginkgo.png" alt="" class="cert-bg-ginkgo parallax-item" data-speed="-0.06" data-tilt="14" />
         </div>
 
         <div class="bg-watermark warm parallax-item" data-speed="-0.14" aria-hidden="true">IV</div>
@@ -1478,7 +1478,7 @@
             <span class="chapter-coord">YNU·SE GUARDIAN CERTIFICATION</span>
           </div>
           <button type="button" class="daguan-sticker-btn sticker-gate-crest" data-sticker-action="daguan-modal" aria-label="点击大观公园三孔青砖牌楼正大门贴纸了解大观楼">
-            <img src="assets/images/sticker-daguan-gate.png" alt="昆明大观公园正大门三孔青砖琉璃飞檐牌楼手工撕纸贴纸" />
+            <img loading="lazy" decoding="async" src="assets/images/sticker-daguan-gate.png" alt="昆明大观公园正大门三孔青砖琉璃飞檐牌楼手工撕纸贴纸" />
           </button>
           <span class="chapter-time warm-pill">终章 · 护鸥守望认证</span>
           <h2 class="chapter-title climax-title">签发你的专属护鸥证</h2>
@@ -1488,8 +1488,8 @@
         <!-- STAGE A: Heirloom Archival Guardian Examination Folio -->
         <div class="exam-folio-wrap reveal-up" id="quizView">
           <!-- Genuine Torn-Paper Ephemera Framing the Examination Folio -->
-          <img src="assets/images/hero-stamp.png" alt="" class="exam-corner-stamp" aria-hidden="true" />
-          <img src="assets/images/sticker-feather-band.png" alt="" class="exam-corner-feather" aria-hidden="true" />
+          <img loading="lazy" decoding="async" src="assets/images/hero-stamp.png" alt="" class="exam-corner-stamp" aria-hidden="true" />
+          <img loading="lazy" decoding="async" src="assets/images/sticker-feather-band.png" alt="" class="exam-corner-feather" aria-hidden="true" />
 
           <div class="exam-sheet">
             <span class="paper-tape tape-exam-top" aria-hidden="true"></span>
@@ -1524,7 +1524,7 @@
         <div class="cert-sign-sheet hidden" id="certFormView">
           <span class="paper-tape tape-exam-top" aria-hidden="true"></span>
           <div class="exam-folio-border" aria-hidden="true"></div>
-          <img src="assets/images/hero-stamp.png" alt="" class="exam-corner-stamp small" aria-hidden="true" />
+          <img loading="lazy" decoding="async" src="assets/images/hero-stamp.png" alt="" class="exam-corner-stamp small" aria-hidden="true" />
           <div class="sign-celebrate-head">
             <span class="sign-score-pill" id="finalScoreBadge">护鸥挑战完成 · 5 / 5</span>
             <h3 class="sign-rank-title" id="finalRankTitle">五星大观护鸥守护者</h3>
@@ -1577,7 +1577,7 @@
 
           <div class="holo-stage" id="holoStage">
             <div class="holo-card" id="holoCard">
-              <img id="certPreviewImg" class="cert-preview-img" alt="云南大学软件学院青协 · 大观公园冬日护鸥电子纪念证书" />
+              <img loading="lazy" decoding="async" id="certPreviewImg" class="cert-preview-img" alt="云南大学软件学院青协 · 大观公园冬日护鸥电子纪念证书" />
               <div class="holo-foil-sheen" aria-hidden="true"></div>
               <div class="holo-sparkle-layer" aria-hidden="true"></div>
               <div class="holo-foil-glare" aria-hidden="true"></div>
@@ -1869,7 +1869,7 @@
           <button type="button" class="poster-modal-close" id="closePosterModalBtn" aria-label="关闭">✕</button>
         </div>
         <div class="poster-modal-body">
-          <img id="modalPosterImg" class="modal-poster-img" alt="大观公园冬日护鸥纪念证书高清原图" />
+          <img loading="lazy" decoding="async" id="modalPosterImg" class="modal-poster-img" alt="大观公园冬日护鸥纪念证书高清原图" />
         </div>
         <div class="poster-modal-foot">
           <p class="wechat-save-tip">微信扫码用户请<strong>长按上方证书</strong>保存或转发朋友圈</p>
@@ -1889,7 +1889,7 @@
       <div class="lightbox-card">
         <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="关闭赏画">✕</button>
         <div class="lightbox-frame">
-          <img id="lightboxImg" src="" alt="" />
+          <img loading="lazy" decoding="async" id="lightboxImg" src="" alt="" />
         </div>
         <div class="lightbox-meta">
           <span class="mono-kicker" id="lightboxMeta"></span>
@@ -1906,7 +1906,7 @@
         <button type="button" class="daguan-modal-close" id="daguanModalCloseBtn" aria-label="关闭大观楼知识卡">✕</button>
         <div class="daguan-modal-hero">
           <div class="daguan-hero-medallion">
-            <img src="assets/images/hero-pavilion.png" alt="昆明大观楼手工撕纸插画" />
+            <img loading="lazy" decoding="async" src="assets/images/hero-pavilion.png" alt="昆明大观楼手工撕纸插画" />
           </div>
           <div class="daguan-hero-head">
             <span class="daguan-kicker">LANDMARK ARCHIVE · 25.02°N 102.67°E</span>
@@ -1946,8 +1946,8 @@
     <div class="editorial-toast" id="editorialToast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/config.js?v=launch_v2"></script>
-  <script src="js/sound.js?v=launch_v2"></script>
-  <script src="js/app.js?v=launch_v2"></script>
+  <script src="js/config.js?v=perf_v3"></script>
+  <script src="js/sound.js?v=perf_v3"></script>
+  <script src="js/app.js?v=perf_v3"></script>
 </body>
 </html>
