@@ -50,7 +50,10 @@ html, body {
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+}
+
+html {
+  overflow-x: clip;
 }
 
 /* On desktop, frame the mobile artbook against a calm dark museum gallery wall */

@@ -1405,7 +1405,21 @@
   let cachedJourneyProgress = 0;
   const climateSections = Array.from(document.querySelectorAll('section.scene[data-climate]'));
   const specBlockEl = document.getElementById('specimenBlock');
-  window.addEventListener('resize', () => { forceScrollSync = true; });
+
+  // Bulletproof cross-browser scroll offset (works even on mobile WebViews where body scrolls instead of window!)
+  function getScrollTop() {
+    const winY = window.scrollY || window.pageYOffset || 0;
+    const docY = document.documentElement ? document.documentElement.scrollTop : 0;
+    const bodyY = document.body ? document.body.scrollTop : 0;
+    const stageY = stageEl ? Math.max(0, -stageEl.getBoundingClientRect().top) : 0;
+    return Math.max(winY, docY, bodyY, stageY);
+  }
+
+  const markScrollDirty = () => { forceScrollSync = true; };
+  window.addEventListener('resize', markScrollDirty);
+  window.addEventListener('scroll', markScrollDirty, { passive: true });
+  document.addEventListener('scroll', markScrollDirty, { passive: true, capture: true });
+  window.addEventListener('touchmove', markScrollDirty, { passive: true });
 
   function frame(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
@@ -1421,13 +1435,13 @@
       return;
     }
 
-    targetY = window.scrollY || window.pageYOffset || 0;
+    targetY = getScrollTop();
     const prevSmoothY = smoothY;
-    smoothY += (targetY - smoothY) * 0.14;
+    smoothY += (targetY - smoothY) * 0.16;
     if (Math.abs(targetY - smoothY) < 0.12) smoothY = targetY;
     const velocity = smoothY - prevSmoothY;
     const absVel = Math.abs(velocity);
-    const scrollDirty = forceScrollSync || Math.abs(smoothY - lastDomScrollY) > 0.25 || absVel > 0.08;
+    const scrollDirty = forceScrollSync || Math.abs(smoothY - lastDomScrollY) > 0.2 || absVel > 0.05;
 
     const vh = window.innerHeight || 800;
 
@@ -1435,7 +1449,12 @@
       lastDomScrollY = smoothY;
       forceScrollSync = false;
 
-      const docMaxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const totalScrollH = Math.max(
+        document.documentElement.scrollHeight || 0,
+        document.body.scrollHeight || 0,
+        stageEl ? stageEl.scrollHeight : 0
+      );
+      const docMaxScroll = Math.max(1, totalScrollH - vh);
       const totalProgress = clamp(smoothY / docMaxScroll);
 
       const journeyEndY = journeyWrap
@@ -1688,9 +1707,12 @@
       }
     }
 
-    // 8. Scroll Interaction #3: 3D Pop-Up Museum Paper-Cut Shadowbox Diorama (Only runs when scrolling or viewing Stop 04!)
-    if (climaxWrap && dioPavilion && (scrollDirty || activeWeatherClimate === 'kunming')) {
-      const rawKp = getElementProgress(climaxWrap);
+    // 8. Scroll Interaction #3: 3D Pop-Up Museum Paper-Cut Shadowbox Diorama (Runs whenever scrolling or visible!)
+    if (climaxWrap && dioPavilion) {
+      const cRect = climaxWrap.getBoundingClientRect();
+      const dioramaVisible = cRect.top < vh + 120 && cRect.bottom > -120;
+      if (scrollDirty || dioramaVisible) {
+      const rawKp = clamp((vh - cRect.top) / (vh + cRect.height));
       const kp = smoothstep(0.08, 0.48, rawKp);
       const inv = 1 - kp;
 
@@ -1775,6 +1797,7 @@
         const rot = lerp(-14, 6, kp);
         const sc = lerp(0.82, 1.0, kp);
         dioCamellia.style.transform = `translate3d(${(tx * 16).toFixed(1)}px, ${(ty * 10).toFixed(1)}px, 0) scaleX(-1) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+      }
       }
     }
 
