@@ -3746,33 +3746,84 @@
       sfx.playPaperTear(0.16);
     }
 
-    // Subtle 3D pointer tilt & directional frosted specular sheen while sealed (desktop mouse only)
+    // 3D pointer/touch tilt + subtle phone gyroscope tilt & frosted specular sheen while sealed!
+    let envPointerDown = false;
+    let envDownX = 0;
+    let envDownY = 0;
+    let envDragged = false;
+
+    function applyEnvelopeTilt(nx, ny, active = true) {
+      if (!tiltStage) return;
+      tiltStage.classList.toggle('tilting', active);
+      tiltStage.style.setProperty('--erx', `${(-ny * 8.5).toFixed(2)}deg`);
+      tiltStage.style.setProperty('--ery', `${(nx * 9.5).toFixed(2)}deg`);
+      tiltStage.style.setProperty('--shx', `${(50 + nx * 38).toFixed(1)}%`);
+    }
+
+    function resetEnvelopeTilt() {
+      if (!tiltStage) return;
+      tiltStage.classList.remove('tilting');
+      tiltStage.style.setProperty('--erx', '0deg');
+      tiltStage.style.setProperty('--ery', '0deg');
+      tiltStage.style.setProperty('--shx', '50%');
+    }
+
     if (tiltStage) {
+      overlay.addEventListener('pointerdown', (e) => {
+        if (phase !== 'sealed') return;
+        envPointerDown = true;
+        envDragged = false;
+        envDownX = e.clientX;
+        envDownY = e.clientY;
+      });
+
       overlay.addEventListener('pointermove', (e) => {
-        if (phase !== 'sealed' || e.pointerType !== 'mouse') return;
+        if (phase !== 'sealed') return;
+        if (e.pointerType !== 'mouse' && !envPointerDown) return;
+        if (envPointerDown && Math.hypot(e.clientX - envDownX, e.clientY - envDownY) > 10) {
+          envDragged = true;
+        }
         const rect = tiltStage.getBoundingClientRect();
         const nx = clamp(((e.clientX - rect.left) / rect.width - 0.5) * 2, -1, 1);
         const ny = clamp(((e.clientY - rect.top) / rect.height - 0.5) * 2, -1, 1);
-        tiltStage.classList.add('tilting');
-        tiltStage.style.setProperty('--erx', `${(-ny * 7.5).toFixed(2)}deg`);
-        tiltStage.style.setProperty('--ery', `${(nx * 8.5).toFixed(2)}deg`);
-        tiltStage.style.setProperty('--shx', `${(50 + nx * 36).toFixed(1)}%`);
+        applyEnvelopeTilt(nx, ny, true);
       });
 
+      const endEnvPointer = () => {
+        if (!envPointerDown) return;
+        envPointerDown = false;
+        resetEnvelopeTilt();
+        setTimeout(() => { envDragged = false; }, 60);
+      };
+
+      overlay.addEventListener('pointerup', endEnvPointer);
+      overlay.addEventListener('pointercancel', endEnvPointer);
       overlay.addEventListener('pointerleave', () => {
-        tiltStage.classList.remove('tilting');
-        tiltStage.style.setProperty('--erx', '0deg');
-        tiltStage.style.setProperty('--ery', '0deg');
-        tiltStage.style.setProperty('--shx', '50%');
+        envPointerDown = false;
+        resetEnvelopeTilt();
       });
+
+      // Gentle mobile device tilt response when browser exposes orientation without blocking
+      if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+        window.addEventListener('deviceorientation', (e) => {
+          if (phase !== 'sealed' || envPointerDown) return;
+          if (e.gamma == null || e.beta == null) return;
+          const nx = clamp(e.gamma / 26, -1, 1);
+          const ny = clamp((e.beta - 48) / 28, -1, 1);
+          applyEnvelopeTilt(nx, ny, true);
+        });
+      }
     }
 
     waxSealBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       unsealEnvelope();
     });
-    // Allow tapping anywhere on the envelope body on mobile for effortless instant unsealing!
-    envelopeEl?.addEventListener('click', unsealEnvelope);
+    // Allow tapping the envelope body (without dragging to tilt) to unseal effortlessly on mobile!
+    envelopeEl?.addEventListener('click', () => {
+      if (envDragged) return;
+      unsealEnvelope();
+    });
     skipBtn?.addEventListener('click', skipEnvelopeInstant);
     replayBtn?.addEventListener('click', replayEnvelope);
   }
