@@ -1,0 +1,9 @@
+.git
+.gitignore
+.nojekyll
+.assetsignore
+wrangler.jsonc
+README.md
+*.docx
+*.zip
+*.log
