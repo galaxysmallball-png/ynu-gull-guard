@@ -101,7 +101,7 @@
 
     seed() {
       this.particles = [];
-      const count = window.innerWidth <= 540 ? 16 : 30;
+      const count = window.innerWidth <= 540 ? 20 : 30;
       for (let i = 0; i < count; i++) {
         this.particles.push({
           x: Math.random() * this.w,
@@ -462,11 +462,13 @@
       const isRiver = climate === 'river';
       const isKunming = climate === 'kunming';
       const isFeatherChapter = climate === 'guide' || climate === 'feed' || climate === 'cert';
-      const activeCount = isSnow ? 26 : isSteppe ? 14 : isRiver ? 13 : isFeatherChapter ? 8 : isKunming ? 11 : 10;
+      const desiredCount = isSnow ? 26 : isSteppe ? 14 : isRiver ? 13 : isFeatherChapter ? 8 : isKunming ? 11 : 10;
+      const activeCount = Math.min(this.particles.length, desiredCount);
 
       // Ambient per-chapter poetic weather particles
       for (let i = 0; i < activeCount; i++) {
         const p = this.particles[i];
+        if (!p) continue;
         p.phase += isSnow ? 0.013 : isFeatherChapter ? 0.011 : isRiver ? 0.012 : 0.012;
         p.rot += p.spin * 0.65;
 
