@@ -1,0 +1,504 @@
+/* ==========================================================================
+   Real Sampled Tactile Foley & Live Acoustic CC0 Soundtrack Engine
+   - BGM: "River Meditation" (FreePD / Jason Shaw, CC0 1.0 Public Domain)
+   - Physical Foley SFX: Kenney RPG/Casino/Impact Audio via soundcn (CC0 1.0)
+   - Zen Chimes: uisfx zen pack (CC0 1.0)
+   All local .mp3 assets for universal WeChat iOS / Android / Desktop support
+   ========================================================================== */
+
+(function () {
+  const BGM_SRC = 'assets/audio/bgm-kunming-sun.mp3';
+  const BGM_TARGET_VOL = 0.34;
+
+  const SFX_MANIFEST = {
+    paperFlip1:  'assets/audio/sfx-paper-flip-1.mp3',
+    paperFlip2:  'assets/audio/sfx-paper-flip-2.mp3',
+    cardSlide:   'assets/audio/sfx-card-slide.mp3',
+    waxOpen:     'assets/audio/sfx-wax-open.mp3',
+    stampThud:   'assets/audio/sfx-stamp-thud.mp3',
+    wingFlutter: 'assets/audio/sfx-wing-flutter.mp3',
+    woodTap:     'assets/audio/sfx-wood-tap.mp3',
+    cardTap:     'assets/audio/sfx-card-tap.mp3',
+    zenStep:     'assets/audio/sfx-zen-step.mp3',
+    zenComplete: 'assets/audio/sfx-zen-complete.mp3',
+    gullCalls:   'assets/audio/sfx-gull-calls.mp3'
+  };
+
+  // Three distinct, crisp natural seagull call phrases inside sfx-gull-calls.mp3 (17.76s, CC0)
+  const GULL_PHRASES = [
+    { offset: 0.05, dur: 2.45 },  // Solo welcoming call
+    { offset: 6.75, dur: 2.55 },  // Bright soaring mid-flight call
+    { offset: 12.15, dur: 2.75 }  // Cheerful lakeside gull duet
+  ];
+
+  // Gentle pentatonic playback-rate ratios for sequential card decoding
+  const PENTATONIC_RATES = [1.0, 1.122, 1.26, 1.498, 1.682];
+
+  class TactileSound {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.musicEnabled = true;
+      this.musicPlaying = false;
+      this.lastWhooshAt = 0;
+      this.lastGullAt = 0;
+      this.paperCycle = 0;
+      this.gullCycle = 0;
+      this.listeners = [];
+
+      // Sample caches (Web Audio decoded buffers + raw prefetched ArrayBuffers + HTMLAudio fallbacks)
+      this.rawBuffers = {};
+      this.audioBuffers = {};
+      this.decodingPromises = {};
+      this.htmlPool = {};
+      this.sfxMasterGain = null;
+
+      // Streaming HTML5 Audio element for live-recorded acoustic BGM
+      this.bgmEl = null;
+      this.bgmFadeRaf = null;
+      this.ambientGullTimer = null;
+      this.pausedByVisibility = false;
+
+      this.initBgmElement();
+      this.prefetchSfx();
+      this.bindVisibilityHandler();
+    }
+
+    initBgmElement() {
+      if (typeof Audio === 'undefined') return;
+      const el = new Audio(BGM_SRC);
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = 0;
+      el.setAttribute('playsinline', 'true');
+      el.setAttribute('webkit-playsinline', 'true');
+      this.bgmEl = el;
+    }
+
+    prefetchSfx() {
+      const canFetch = typeof fetch === 'function' && window.location && window.location.protocol !== 'file:';
+      Object.keys(SFX_MANIFEST).forEach((key) => {
+        const url = SFX_MANIFEST[key];
+
+        // Lightweight HTML5 Audio fallback (guarantees instant playback on first tap or file://)
+        if (typeof Audio !== 'undefined') {
+          try {
+            const a = new Audio(url);
+            a.preload = 'auto';
+            this.htmlPool[key] = a;
+          } catch (_) {}
+        }
+
+        // Prefetch raw bytes over HTTP so Web Audio decoding is instantaneous on first gesture
+        if (canFetch) {
+          fetch(url)
+            .then((res) => (res.ok ? res.arrayBuffer() : null))
+            .then((buf) => {
+              if (buf) {
+                this.rawBuffers[key] = buf;
+                if (this.ctx) this.decodeKey(key);
+              }
+            })
+            .catch(() => {});
+        }
+      });
+    }
+
+    bindVisibilityHandler() {
+      if (typeof document === 'undefined') return;
+      document.addEventListener('visibilitychange', () => {
+        if (!this.bgmEl) return;
+        if (document.hidden) {
+          this.clearAmbientGull();
+          if (this.musicPlaying && !this.bgmEl.paused) {
+            this.pausedByVisibility = true;
+            this.bgmEl.pause();
+          }
+        } else if (this.pausedByVisibility && this.enabled && this.musicPlaying) {
+          this.pausedByVisibility = false;
+          this.bgmEl.play().catch(() => {});
+          this.scheduleAmbientGull(12000);
+        }
+      });
+    }
+
+    onStateChange(fn) {
+      if (typeof fn === 'function') this.listeners.push(fn);
+    }
+
+    emitState() {
+      this.listeners.forEach((fn) => {
+        try {
+          fn({ enabled: this.enabled, musicPlaying: this.musicPlaying });
+        } catch (_) {}
+      });
+    }
+
+    ensureContext() {
+      if (!this.enabled) return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!this.ctx) {
+        this.ctx = new AudioCtx();
+        this.sfxMasterGain = this.ctx.createGain();
+        this.sfxMasterGain.gain.value = 1.05;
+        if (typeof this.ctx.createDynamicsCompressor === 'function') {
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -6;
+          comp.knee.value = 12;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.005;
+          comp.release.value = 0.12;
+          this.sfxMasterGain.connect(comp);
+          comp.connect(this.ctx.destination);
+        } else {
+          this.sfxMasterGain.connect(this.ctx.destination);
+        }
+        // Kick off Web Audio buffer decoding for all prefetched SFX
+        Object.keys(SFX_MANIFEST).forEach((key) => this.decodeKey(key));
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    decodeKey(key) {
+      if (!this.ctx || this.audioBuffers[key] || this.decodingPromises[key]) return;
+      const raw = this.rawBuffers[key];
+      if (!raw) return;
+      // Copy buffer because decodeAudioData detaches the ArrayBuffer
+      const copy = raw.slice(0);
+      this.decodingPromises[key] = this.ctx
+        .decodeAudioData(copy)
+        .then((decoded) => {
+          this.audioBuffers[key] = decoded;
+        })
+        .catch(() => {})
+        .finally(() => {
+          delete this.decodingPromises[key];
+        });
+    }
+
+    hasUserActivated() {
+      return !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    }
+
+    // Play a real sampled MP3 via Web Audio buffer (zero-latency polyphonic) with instant HTML5 fallback
+    playSample(key, opts = {}) {
+      if (!this.enabled) return;
+      const volume = typeof opts.volume === 'number' ? opts.volume : 0.6;
+      const rate = typeof opts.rate === 'number' ? opts.rate : 1.0;
+      const delaySec = typeof opts.delay === 'number' ? opts.delay : 0;
+
+      const ctx = this.ensureContext();
+      const buffer = this.audioBuffers[key];
+
+      if (ctx && buffer && this.sfxMasterGain) {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.playbackRate.value = rate;
+
+        const gain = ctx.createGain();
+        gain.gain.value = volume;
+
+        src.connect(gain);
+        gain.connect(this.sfxMasterGain);
+        src.start(ctx.currentTime + delaySec);
+        return;
+      }
+
+      // Instant fallback (e.g., very first tap before decode finishes or file:// mode)
+      const base = this.htmlPool[key];
+      if (!base) return;
+      const triggerHtml = () => {
+        try {
+          const clone = base.cloneNode(true);
+          clone.volume = Math.max(0, Math.min(1, volume));
+          clone.playbackRate = Math.max(0.5, Math.min(2.0, rate));
+          clone.play().catch(() => {});
+        } catch (_) {}
+      };
+      if (delaySec > 0) {
+        setTimeout(triggerHtml, delaySec * 1000);
+      } else {
+        triggerHtml();
+      }
+    }
+
+    fadeBgmVolume(targetVol, durationMs, onDone) {
+      if (!this.bgmEl) {
+        if (onDone) onDone();
+        return;
+      }
+      if (this.bgmFadeRaf) {
+        cancelAnimationFrame(this.bgmFadeRaf);
+        this.bgmFadeRaf = null;
+      }
+      const startVol = this.bgmEl.volume;
+      const startTime = performance.now();
+      const step = (now) => {
+        if (!this.bgmEl) return;
+        const p = Math.min(1, (now - startTime) / Math.max(16, durationMs));
+        // Gentle cubic ease-out curve
+        const eased = 1 - Math.pow(1 - p, 3);
+        this.bgmEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * eased));
+        if (p < 1) {
+          this.bgmFadeRaf = requestAnimationFrame(step);
+        } else {
+          this.bgmFadeRaf = null;
+          if (onDone) onDone();
+        }
+      };
+      this.bgmFadeRaf = requestAnimationFrame(step);
+    }
+
+    clearAmbientGull() {
+      if (this.ambientGullTimer) {
+        clearTimeout(this.ambientGullTimer);
+        this.ambientGullTimer = null;
+      }
+    }
+
+    scheduleAmbientGull(delayMs) {
+      this.clearAmbientGull();
+      if (!this.enabled || !this.musicPlaying) return;
+      const wait = typeof delayMs === 'number' ? delayMs : (14000 + Math.random() * 9000);
+      this.ambientGullTimer = setTimeout(() => {
+        this.ambientGullTimer = null;
+        if (!this.enabled || !this.musicPlaying || (typeof document !== 'undefined' && document.hidden)) return;
+        this.playGullCry({ distance: 'far' });
+        this.scheduleAmbientGull();
+      }, wait);
+    }
+
+    startMusic() {
+      if (!this.enabled || !this.musicEnabled) return false;
+      this.ensureContext();
+      if (!this.bgmEl) this.initBgmElement();
+      if (!this.bgmEl) return false;
+
+      this.pausedByVisibility = false;
+      if (!this.musicPlaying || this.bgmEl.paused) {
+        this.musicPlaying = true;
+        this.emitState();
+        const playPromise = this.bgmEl.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              if (this.musicPlaying && this.enabled) {
+                this.fadeBgmVolume(BGM_TARGET_VOL, 1400);
+                this.scheduleAmbientGull(5500);
+              }
+            })
+            .catch(() => {
+              this.musicPlaying = false;
+              this.emitState();
+            });
+        } else {
+          this.fadeBgmVolume(BGM_TARGET_VOL, 1400);
+          this.scheduleAmbientGull(5500);
+        }
+      }
+      return true;
+    }
+
+    stopMusic() {
+      this.musicPlaying = false;
+      this.pausedByVisibility = false;
+      this.clearAmbientGull();
+      if (this.bgmEl) {
+        this.fadeBgmVolume(0, 360, () => {
+          if (!this.musicPlaying && this.bgmEl) {
+            this.bgmEl.pause();
+          }
+        });
+      }
+      this.emitState();
+    }
+
+    setEnabled(val) {
+      this.enabled = Boolean(val);
+      if (!this.enabled) {
+        this.stopMusic();
+      }
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) {
+        this.musicEnabled = true;
+        this.playTick();
+        this.startMusic();
+      } else {
+        this.stopMusic();
+      }
+      this.emitState();
+      return this.enabled;
+    }
+
+    vibrate(pattern) {
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.vibrate === 'function' &&
+        this.hasUserActivated()
+      ) {
+        try {
+          navigator.vibrate(pattern);
+        } catch (_) {}
+      }
+    }
+
+    // Soft organic wooden notebook tap for buttons, slider ticks & ink pads
+    playTick() {
+      const rate = 0.96 + Math.random() * 0.1;
+      this.playSample('woodTap', { volume: 0.24, rate });
+    }
+
+    // Soft recorded air/feather flutter (rate-limited for scroll wingbeats & collage scatter)
+    playWingWhoosh() {
+      if (!this.hasUserActivated()) return;
+      const nowMs = performance.now();
+      if (nowMs - this.lastWhooshAt < 650) return;
+      this.lastWhooshAt = nowMs;
+
+      const rate = 0.92 + Math.random() * 0.14;
+      this.playSample('wingFlutter', { volume: 0.36, rate });
+    }
+
+    // Studio-recorded archival paper page turn / cardstock slide (cycles 3 real samples)
+    playPaperTear() {
+      const keys = ['paperFlip1', 'paperFlip2', 'cardSlide'];
+      const key = keys[this.paperCycle % keys.length];
+      this.paperCycle++;
+      const rate = 0.95 + Math.random() * 0.1;
+      this.playSample(key, { volume: 0.56, rate });
+    }
+
+    // Real recorded craft-envelope unseal tear + subtle crisp wax fracture tap
+    playWaxCrack() {
+      this.playSample('waxOpen', { volume: 0.72, rate: 0.98 });
+      this.playSample('woodTap', { volume: 0.34, rate: 1.32, delay: 0.015 });
+      this.vibrate([10, 22, 14]);
+    }
+
+    // Real recorded weighted wooden rubber stamp thump on thick cotton paper
+    playStamp() {
+      const rate = 0.94 + Math.random() * 0.09;
+      this.playSample('stampThud', { volume: 0.84, rate });
+      this.playSample('cardTap', { volume: 0.22, rate: 0.92, delay: 0.018 });
+      this.vibrate(14);
+    }
+
+    // Organic pentatonic bamboo-chime + crisp card placement for Part II behavior decoding
+    playDecodeNote(stepIndex = 0) {
+      const rate = PENTATONIC_RATES[Math.abs(stepIndex) % PENTATONIC_RATES.length];
+      this.playSample('cardTap', { volume: 0.24, rate: 0.98 });
+      this.playSample('zenStep', { volume: 0.44, rate, delay: 0.035 });
+    }
+
+    // Calm museum zen chime on quiz mastery, certificate issuance & gull-feed redemption
+    playChime() {
+      this.playSample('zenComplete', { volume: 0.52, rate: 1.0 });
+    }
+
+    // Real field-recorded seagull calls (CC0) sliced into 3 clean phrases with smooth fade & acoustic distance filter
+    playGullCry(opts = {}) {
+      if (!this.enabled) return;
+      const nowMs = performance.now();
+      const distance = opts.distance || 'near';
+      const minGap = distance === 'far' ? 4000 : 1100;
+      if (!opts.force && nowMs - this.lastGullAt < minGap) return;
+      this.lastGullAt = nowMs;
+
+      const idx =
+        typeof opts.variant === 'number'
+          ? Math.abs(opts.variant) % GULL_PHRASES.length
+          : this.gullCycle++ % GULL_PHRASES.length;
+      const phrase = GULL_PHRASES[idx];
+
+      const volume =
+        typeof opts.volume === 'number'
+          ? opts.volume
+          : distance === 'far'
+            ? 0.58
+            : distance === 'mid'
+              ? 0.95
+              : 1.24;
+      const cutoffHz = distance === 'far' ? 4600 : distance === 'mid' ? 8400 : 12000;
+      const rate = 0.96 + Math.random() * 0.08;
+
+      const ctx = this.ensureContext();
+      const buffer = this.audioBuffers.gullCalls;
+
+      if (ctx && buffer && this.sfxMasterGain) {
+        const now = ctx.currentTime + (opts.delay || 0);
+        const safeOffset = Math.min(phrase.offset, Math.max(0, buffer.duration - 0.6));
+        const safeDur = Math.min(phrase.dur, Math.max(0.5, buffer.duration - safeOffset));
+
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.playbackRate.value = rate;
+
+        // Warm acoustic air-distance lowpass filter
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(cutoffHz, now);
+        filter.Q.value = 0.5;
+
+        // Silky fade-in / fade-out envelope so phrases never click or cut abruptly
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(volume, now + 0.12);
+        env.gain.setValueAtTime(volume, now + Math.max(0.2, safeDur / rate - 0.45));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + safeDur / rate);
+
+        src.connect(filter);
+        filter.connect(env);
+
+        if (typeof ctx.createStereoPanner === 'function') {
+          const pan = ctx.createStereoPanner();
+          pan.pan.setValueAtTime(
+            distance === 'far' ? (Math.random() - 0.5) * 0.9 : (Math.random() - 0.5) * 0.35,
+            now
+          );
+          env.connect(pan);
+          pan.connect(this.sfxMasterGain);
+        } else {
+          env.connect(this.sfxMasterGain);
+        }
+
+        src.start(now, safeOffset, safeDur);
+        return;
+      }
+
+      // Instant HTML5 fallback if Web Audio buffer is still decoding on first click
+      const base = this.htmlPool.gullCalls;
+      if (!base) return;
+      try {
+        const clone = base.cloneNode(true);
+        clone.volume = Math.max(0, Math.min(1, volume * 0.85));
+        clone.playbackRate = rate;
+        const startAt = () => {
+          try {
+            clone.currentTime = phrase.offset;
+          } catch (_) {}
+          clone.play().catch(() => {});
+          setTimeout(() => {
+            try {
+              clone.pause();
+            } catch (_) {}
+          }, Math.round(phrase.dur * 1000));
+        };
+        if (clone.readyState >= 1) {
+          startAt();
+        } else {
+          clone.addEventListener('loadedmetadata', startAt, { once: true });
+          clone.load();
+        }
+      } catch (_) {}
+    }
+  }
+
+  window.tactileSound = new TactileSound();
+})();
