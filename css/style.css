@@ -7152,6 +7152,25 @@ textarea {
     background: rgba(252, 247, 238, 0.84);
   }
 
+  /* Extra-airy, crystal-translucent Japanese vellum calibration specifically for mobile screens! */
+  .vellum-overlay.phase-sealed .vellum-card.vellum-cutout-packet,
+  .vellum-overlay.phase-cracking .vellum-card.vellum-cutout-packet,
+  .vellum-overlay.phase-breaking .vellum-card.vellum-cutout-packet {
+    filter: blur(1.7px) saturate(1.16) brightness(1.03);
+  }
+
+  .vellum-frost-mask {
+    background: linear-gradient(180deg, rgba(255, 253, 249, 0.15) 0%, rgba(252, 247, 239, 0.21) 100%);
+    backdrop-filter: blur(1.4px) brightness(1.03) saturate(1.14);
+    -webkit-backdrop-filter: blur(1.4px) brightness(1.03) saturate(1.14);
+  }
+
+  .vellum-flap-frost {
+    background: linear-gradient(180deg, rgba(255, 253, 250, 0.18) 0%, rgba(251, 246, 238, 0.14) 100%);
+    backdrop-filter: blur(1.4px) brightness(1.03) saturate(1.14);
+    -webkit-backdrop-filter: blur(1.4px) brightness(1.03) saturate(1.14);
+  }
+
   /* Simplify 5-pass stacked drop-shadow on mobile camellia cutout to 1 crisp pass */
   .piece-camellia img {
     filter: drop-shadow(0 6px 10px rgba(56, 32, 16, 0.2));
