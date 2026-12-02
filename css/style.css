@@ -1399,9 +1399,9 @@ body {
 .vellum-frost-mask {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 253, 249, 0.56) 0%, rgba(251, 245, 235, 0.72) 100%);
-  backdrop-filter: blur(11px) brightness(1.06) saturate(1.06);
-  -webkit-backdrop-filter: blur(11px) brightness(1.06) saturate(1.06);
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.28) 0%, rgba(252, 247, 239, 0.36) 100%);
+  backdrop-filter: blur(8.5px) brightness(1.03) saturate(1.16);
+  -webkit-backdrop-filter: blur(8.5px) brightness(1.03) saturate(1.16);
   clip-path: polygon(0% 1.6%, 24% 37%, 35% 56.5%, 50% 52%, 65% 56.5%, 76% 37%, 100% 1.6%, 100% 100%, 0% 100%);
   -webkit-clip-path: polygon(0% 1.6%, 24% 37%, 35% 56.5%, 50% 52%, 65% 56.5%, 76% 37%, 100% 1.6%, 100% 100%, 0% 100%);
 }
@@ -1495,9 +1495,9 @@ body {
 .vellum-flap-frost {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 253, 250, 0.68) 0%, rgba(250, 244, 234, 0.58) 100%);
-  backdrop-filter: blur(11px) brightness(1.07);
-  -webkit-backdrop-filter: blur(11px) brightness(1.07);
+  background: linear-gradient(180deg, rgba(255, 253, 250, 0.34) 0%, rgba(250, 245, 236, 0.28) 100%);
+  backdrop-filter: blur(8.5px) brightness(1.04) saturate(1.15);
+  -webkit-backdrop-filter: blur(8.5px) brightness(1.04) saturate(1.15);
   clip-path: polygon(0% 0%, 100% 0%, 72.5% 81.8%, 58% 93%, 50% 96.5%, 42% 93%, 27.5% 81.8%);
   -webkit-clip-path: polygon(0% 0%, 100% 0%, 72.5% 81.8%, 58% 93%, 50% 96.5%, 42% 93%, 27.5% 81.8%);
 }
@@ -6672,6 +6672,13 @@ button {
   touch-action: manipulation;
 }
 
+/* Lock touch gestures on sealed envelope so iPhone/Android thumb-glide smoothly tilts the 3D envelope! */
+.vellum-overlay.phase-sealed,
+.vellum-overlay.phase-sealed .vellum-tilt-stage,
+.vellum-overlay.phase-sealed .vellum-envelope {
+  touch-action: none;
+}
+
 .vellum-envelope {
   cursor: pointer;
 }
@@ -6688,9 +6695,9 @@ button {
     display: none !important;
   }
 
-  /* Keep the full dreamy frosted vellum wrap on mobile while trimming non-essential blur chrome */
+  /* Keep luminous translucent frosted vellum matching desktop glassiness on iPhone/Android */
   .vellum-back {
-    background: rgba(255, 252, 247, 0.86);
+    background: rgba(255, 252, 247, 0.56);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -6704,7 +6711,7 @@ button {
   }
 
   .vellum-card.vellum-cutout-packet {
-    filter: blur(1.4px) saturate(1.05);
+    filter: blur(1.1px) saturate(1.14);
   }
 
   /* Simplify 5-pass stacked drop-shadow on mobile camellia cutout to 1 crisp pass */

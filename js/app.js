@@ -3746,8 +3746,8 @@
       sfx.playPaperTear(0.16);
     }
 
-    // 3D pointer/touch tilt + subtle phone gyroscope tilt & frosted specular sheen while sealed!
-    let envPointerDown = false;
+    // Silky 3D mouse hover + iOS/Android touch-drag tilt + subtle phone gyroscope tilt while sealed!
+    let envTouchActive = false;
     let envDownX = 0;
     let envDownY = 0;
     let envDragged = false;
@@ -3755,9 +3755,9 @@
     function applyEnvelopeTilt(nx, ny, active = true) {
       if (!tiltStage) return;
       tiltStage.classList.toggle('tilting', active);
-      tiltStage.style.setProperty('--erx', `${(-ny * 8.5).toFixed(2)}deg`);
-      tiltStage.style.setProperty('--ery', `${(nx * 9.5).toFixed(2)}deg`);
-      tiltStage.style.setProperty('--shx', `${(50 + nx * 38).toFixed(1)}%`);
+      tiltStage.style.setProperty('--erx', `${(-ny * 9.5).toFixed(2)}deg`);
+      tiltStage.style.setProperty('--ery', `${(nx * 10.5).toFixed(2)}deg`);
+      tiltStage.style.setProperty('--shx', `${(50 + nx * 40).toFixed(1)}%`);
     }
 
     function resetEnvelopeTilt() {
@@ -3768,45 +3768,71 @@
       tiltStage.style.setProperty('--shx', '50%');
     }
 
+    function tiltFromClientXY(clientX, clientY) {
+      if (!tiltStage) return;
+      const rect = tiltStage.getBoundingClientRect();
+      const nx = clamp(((clientX - rect.left) / rect.width - 0.5) * 2, -1, 1);
+      const ny = clamp(((clientY - rect.top) / rect.height - 0.5) * 2, -1, 1);
+      applyEnvelopeTilt(nx, ny, true);
+    }
+
     if (tiltStage) {
-      overlay.addEventListener('pointerdown', (e) => {
-        if (phase !== 'sealed') return;
-        envPointerDown = true;
-        envDragged = false;
-        envDownX = e.clientX;
-        envDownY = e.clientY;
-      });
-
+      // Desktop mouse smooth hover tilt
       overlay.addEventListener('pointermove', (e) => {
-        if (phase !== 'sealed') return;
-        if (e.pointerType !== 'mouse' && !envPointerDown) return;
-        if (envPointerDown && Math.hypot(e.clientX - envDownX, e.clientY - envDownY) > 10) {
-          envDragged = true;
-        }
-        const rect = tiltStage.getBoundingClientRect();
-        const nx = clamp(((e.clientX - rect.left) / rect.width - 0.5) * 2, -1, 1);
-        const ny = clamp(((e.clientY - rect.top) / rect.height - 0.5) * 2, -1, 1);
-        applyEnvelopeTilt(nx, ny, true);
+        if (phase !== 'sealed' || e.pointerType !== 'mouse') return;
+        tiltFromClientXY(e.clientX, e.clientY);
       });
 
-      const endEnvPointer = () => {
-        if (!envPointerDown) return;
-        envPointerDown = false;
+      overlay.addEventListener('pointerleave', () => {
+        if (!envTouchActive) resetEnvelopeTilt();
+      });
+
+      // Mobile iOS Safari & Android WeChat rock-solid finger-glide 3D tilt (prevents page rubber-band scroll!)
+      overlay.addEventListener(
+        'touchstart',
+        (e) => {
+          if (phase !== 'sealed') return;
+          if (e.target && e.target.closest && e.target.closest('#vellumSkipBtn')) return;
+          if (!e.touches || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          envTouchActive = true;
+          envDragged = false;
+          envDownX = t.clientX;
+          envDownY = t.clientY;
+          tiltFromClientXY(t.clientX, t.clientY);
+        },
+        { passive: true }
+      );
+
+      overlay.addEventListener(
+        'touchmove',
+        (e) => {
+          if (phase !== 'sealed' || !envTouchActive) return;
+          if (!e.touches || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          if (Math.hypot(t.clientX - envDownX, t.clientY - envDownY) > 8) {
+            envDragged = true;
+          }
+          e.preventDefault();
+          tiltFromClientXY(t.clientX, t.clientY);
+        },
+        { passive: false }
+      );
+
+      const endTouchTilt = () => {
+        if (!envTouchActive) return;
+        envTouchActive = false;
         resetEnvelopeTilt();
-        setTimeout(() => { envDragged = false; }, 60);
+        setTimeout(() => { envDragged = false; }, 120);
       };
 
-      overlay.addEventListener('pointerup', endEnvPointer);
-      overlay.addEventListener('pointercancel', endEnvPointer);
-      overlay.addEventListener('pointerleave', () => {
-        envPointerDown = false;
-        resetEnvelopeTilt();
-      });
+      overlay.addEventListener('touchend', endTouchTilt, { passive: true });
+      overlay.addEventListener('touchcancel', endTouchTilt, { passive: true });
 
       // Gentle mobile device tilt response when browser exposes orientation without blocking
       if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
         window.addEventListener('deviceorientation', (e) => {
-          if (phase !== 'sealed' || envPointerDown) return;
+          if (phase !== 'sealed' || envTouchActive) return;
           if (e.gamma == null || e.beta == null) return;
           const nx = clamp(e.gamma / 26, -1, 1);
           const ny = clamp((e.beta - 48) / 28, -1, 1);
@@ -3817,6 +3843,7 @@
 
     waxSealBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (envDragged) return;
       unsealEnvelope();
     });
     // Allow tapping the envelope body (without dragging to tilt) to unseal effortlessly on mobile!
