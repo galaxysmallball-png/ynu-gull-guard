@@ -3783,6 +3783,7 @@
     const envelopeEl = document.getElementById('vellumEnvelope');
     const flapHinge = document.getElementById('vellumFlapHinge');
     const waxSealBtn = document.getElementById('vellumWaxSeal');
+    const waxDebrisLayer = document.getElementById('waxDebrisLayer');
     const skipBtn = document.getElementById('vellumSkipBtn');
     const replayBtn = document.getElementById('replayEnvelopeBtn');
     const promptTxt = document.getElementById('vellumPromptText');
@@ -3800,12 +3801,97 @@
       phase = nextPhase;
       overlay.classList.remove(
         'phase-sealed',
+        'phase-cracking',
         'phase-breaking',
         'phase-opening',
         'phase-pulling',
         'phase-revealed'
       );
       overlay.classList.add(`phase-${nextPhase}`);
+    }
+
+    // Spawn 16 lightweight GPU-animated angular cinnabar wax chips & pale fractured-wax dust motes!
+    function spawnWaxShatterDebris() {
+      if (!waxDebrisLayer) return;
+      waxDebrisLayer.innerHTML = '';
+
+      const chipShapes = [
+        'polygon(18% 0%, 100% 34%, 56% 100%, 0% 62%)',     // Sharp angular splinter
+        'polygon(46% 0%, 100% 82%, 14% 100%)',             // Jagged triangular wax sliver
+        'polygon(0% 18%, 88% 0%, 100% 52%, 44% 100%, 8% 72%)', // Irregular 5-sided crumb
+        'polygon(32% 0%, 100% 22%, 70% 100%, 0% 42%)',     // Narrow faceted chip
+        'polygon(64% 0%, 100% 68%, 22% 100%, 0% 28%)'      // Tapered shard fleck
+      ];
+      const chipColors = [
+        'linear-gradient(135deg, #F0735B 0%, #B82518 58%, #7E120B 100%)',
+        'linear-gradient(145deg, #D9412A 0%, #8C160D 100%)',
+        'linear-gradient(125deg, #EE8872 0%, #C42D1E 48%, #7C110A 100%)',
+        'linear-gradient(140deg, #B92417 0%, #6D0E08 100%)'
+      ];
+
+      const frag = document.createDocumentFragment();
+      // 11 varied sharp angular wax splinters & tiny crumbs (from 3.5px specks up to 11px jagged slivers)
+      for (let i = 0; i < 11; i++) {
+        const chip = document.createElement('span');
+        chip.className = 'wax-chip';
+        const angle = (i / 11) * Math.PI * 2 + (Math.random() - 0.5) * 0.48;
+        const speed = 34 + Math.random() * 44;
+        const mx = Math.cos(angle) * speed;
+        const my = Math.sin(angle) * speed * 0.72 - (14 + Math.random() * 22);
+        const ex = mx * 1.48;
+        const ey = my + 86 + Math.random() * 58;
+        const isTiny = i % 3 === 0;
+        const w = isTiny ? (3.5 + Math.random() * 2.5) : (6.5 + Math.random() * 5.0);
+        const h = isTiny ? (3 + Math.random() * 2.2) : (4.2 + Math.random() * 4.0);
+        const rot = (Math.random() < 0.5 ? -1 : 1) * (160 + Math.random() * 280);
+        const dur = 640 + Math.random() * 220;
+
+        chip.style.width = `${w.toFixed(1)}px`;
+        chip.style.height = `${h.toFixed(1)}px`;
+        chip.style.marginLeft = `${(-w / 2).toFixed(1)}px`;
+        chip.style.marginTop = `${(-h / 2).toFixed(1)}px`;
+        chip.style.background = chipColors[i % chipColors.length];
+        const poly = chipShapes[i % chipShapes.length];
+        chip.style.webkitClipPath = poly;
+        chip.style.clipPath = poly;
+        chip.style.setProperty('--mx', `${mx.toFixed(1)}px`);
+        chip.style.setProperty('--my', `${my.toFixed(1)}px`);
+        chip.style.setProperty('--ex', `${ex.toFixed(1)}px`);
+        chip.style.setProperty('--ey', `${ey.toFixed(1)}px`);
+        chip.style.setProperty('--rot', `${rot.toFixed(0)}deg`);
+        chip.style.setProperty('--dur', `${dur.toFixed(0)}ms`);
+        chip.style.setProperty('--delay', `${(Math.random() * 34).toFixed(0)}ms`);
+        frag.appendChild(chip);
+      }
+
+      // 6 pale peach-ivory freshly fractured wax dust specks puffing outward
+      for (let i = 0; i < 6; i++) {
+        const dust = document.createElement('span');
+        dust.className = 'wax-dust';
+        const angle = (i / 6) * Math.PI * 2 + 0.3 + (Math.random() - 0.5) * 0.4;
+        const r1 = 22 + Math.random() * 24;
+        const r2 = r1 * 1.85;
+        const sz = 3 + Math.random() * 3.5;
+
+        dust.style.width = `${sz.toFixed(1)}px`;
+        dust.style.height = `${sz.toFixed(1)}px`;
+        dust.style.marginLeft = `${(-sz / 2).toFixed(1)}px`;
+        dust.style.marginTop = `${(-sz / 2).toFixed(1)}px`;
+        dust.style.setProperty('--mx', `${(Math.cos(angle) * r1).toFixed(1)}px`);
+        dust.style.setProperty('--my', `${(Math.sin(angle) * r1 - 8).toFixed(1)}px`);
+        dust.style.setProperty('--ex', `${(Math.cos(angle) * r2).toFixed(1)}px`);
+        dust.style.setProperty('--ey', `${(Math.sin(angle) * r2 + 12).toFixed(1)}px`);
+        dust.style.setProperty('--dur', `${(400 + Math.random() * 180).toFixed(0)}ms`);
+        dust.style.setProperty('--delay', `${(Math.random() * 24).toFixed(0)}ms`);
+        frag.appendChild(dust);
+      }
+
+      waxDebrisLayer.appendChild(frag);
+      timers.push(
+        setTimeout(() => {
+          if (waxDebrisLayer) waxDebrisLayer.innerHTML = '';
+        }, 980)
+      );
     }
 
     function unsealEnvelope() {
@@ -3816,35 +3902,46 @@
         sfx.prefetchRemainingSfx();
       }
 
-      // Phase 2: Wax seal cracks cleanly along jagged fracture line
-      setPhase('breaking');
+      // Phase 2A (0ms): Tactile press recoil + branching fracture crack web flashes across intact seal
+      setPhase('cracking');
       if (promptTxt) promptTxt.textContent = '正在拆启春城手工拼贴来信…';
-      sfx.playWaxCrack();
+      if (sfx && typeof sfx.playWaxStressTick === 'function') {
+        sfx.playWaxStressTick();
+      }
 
-      const sealRect = waxSealBtn.getBoundingClientRect();
-      const sRect = stageEl.getBoundingClientRect();
-      weather.burstCelebration(
-        sealRect.left - sRect.left + sealRect.width / 2,
-        sealRect.top + sealRect.height / 2,
-        18
+      // Phase 2B (165ms): Brittle ceramic snap! 4 sculptural beveled wax chunks + 17 physical chips/dust burst with 3D gravity!
+      timers.push(
+        setTimeout(() => {
+          setPhase('breaking');
+          sfx.playWaxCrack();
+          spawnWaxShatterDebris();
+
+          const sealRect = waxSealBtn.getBoundingClientRect();
+          const sRect = stageEl.getBoundingClientRect();
+          weather.burstCelebration(
+            sealRect.left - sRect.left + sealRect.width / 2,
+            sealRect.top + sealRect.height / 2,
+            16
+          );
+        }, 165)
       );
 
-      // Phase 3: Top frosted vellum flap rotates open 174° in 3D
+      // Phase 3 (520ms): Top frosted vellum flap rotates open 174° in 3D while wax shards finish their gravity fall
       timers.push(
         setTimeout(() => {
           setPhase('opening');
           sfx.playPaperTear(0.24);
-        }, 340)
+        }, 520)
       );
 
       // Drop opened top flap behind cutout packet once rotated past 90°
       timers.push(
         setTimeout(() => {
           flapHinge?.classList.add('behind-card');
-        }, 620)
+        }, 800)
       );
 
-      // Phase 4: CUTOUT EXPLOSION! Always ensure viewport sits cleanly on the Hero home page!
+      // Phase 4 (940ms): CUTOUT EXPLOSION! Always ensure viewport sits cleanly on the Hero home page!
       timers.push(
         setTimeout(() => {
           scrollToHomeTop();
@@ -3855,26 +3952,28 @@
           sfx.playGullCry({ distance: 'mid', variant: 0, delay: 0.18 });
           sfx.playChime();
           const envRect = overlay.getBoundingClientRect();
+          const sRect = stageEl.getBoundingClientRect();
           weather.burstCelebration(
             envRect.left - sRect.left + envRect.width / 2,
             envRect.height * 0.46,
             24
           );
-        }, 760)
+        }, 940)
       );
 
-      // Phase 5: Emptied envelope completely hidden; cutouts enter gentle living paper-theater motion!
+      // Phase 5 (2000ms): Emptied envelope completely hidden; cutouts enter gentle living paper-theater motion!
       timers.push(
         setTimeout(() => {
           setPhase('revealed');
           heroEl?.classList.add('collage-settled');
           showToast('✦ 14 片手工撕纸已拼贴就位，轻点任意剪贴画或下滑启程');
-        }, 1820)
+        }, 2000)
       );
     }
 
     function skipEnvelopeInstant() {
       clearTimers();
+      if (waxDebrisLayer) waxDebrisLayer.innerHTML = '';
       scrollToHomeTop();
       forceScrollSync = true;
       if (sfx && typeof sfx.prefetchRemainingSfx === 'function') {
@@ -3890,6 +3989,7 @@
 
     function replayEnvelope() {
       clearTimers();
+      if (waxDebrisLayer) waxDebrisLayer.innerHTML = '';
       scrollToHomeTop();
       const toastEl = document.getElementById('editorialToast');
       if (toastEl) toastEl.classList.remove('show');

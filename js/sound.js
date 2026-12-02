@@ -404,11 +404,80 @@
       this.playSample(key, { volume: 0.56, rate });
     }
 
-    // Real recorded craft-envelope unseal tear + subtle crisp wax fracture tap
+    // Crisp initial hairline ceramic stress crack right as fracture lines spiderweb across the wax seal
+    playWaxStressTick() {
+      if (!this.enabled) return;
+      this.vibrate(10);
+      const ctx = this.ensureContext();
+      if (!ctx || !this.sfxMasterGain) {
+        this.playSample('woodTap', { volume: 0.24, rate: 1.55 });
+        return;
+      }
+      const now = ctx.currentTime + 0.005;
+      // Ultra-short high-Q resonant snap (brittle sealing wax hairline fissure)
+      [0, 0.036].forEach((offset, idx) => {
+        const len = Math.floor(ctx.sampleRate * 0.024);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(idx === 0 ? 3200 : 4100, now + offset);
+        bp.Q.setValueAtTime(3.2, now + offset);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(idx === 0 ? 0.34 : 0.22, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.024);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.sfxMasterGain);
+        src.start(now + offset);
+      });
+    }
+
+    // Real recorded craft-envelope unseal tear + layered brittle sealing-wax ceramic shatter & tumbling chips
     playWaxCrack() {
-      this.playSample('waxOpen', { volume: 0.72, rate: 0.98 });
-      this.playSample('woodTap', { volume: 0.34, rate: 1.32, delay: 0.015 });
-      this.vibrate([10, 22, 14]);
+      if (!this.enabled) return;
+      this.playSample('waxOpen', { volume: 0.76, rate: 1.0 });
+      this.playSample('woodTap', { volume: 0.36, rate: 1.38, delay: 0.01 });
+      this.vibrate([12, 20, 16]);
+
+      const ctx = this.ensureContext();
+      if (!ctx || !this.sfxMasterGain) return;
+      const now = ctx.currentTime + 0.004;
+
+      // Primary crisp brittle snap burst + 3 delicate tumbling wax shard micro-clicks
+      const bursts = [
+        { t: 0.0,   freq: 2150, q: 2.2, dur: 0.042, gain: 0.42 },
+        { t: 0.022, freq: 3500, q: 3.4, dur: 0.028, gain: 0.28 },
+        { t: 0.145, freq: 2780, q: 4.5, dur: 0.020, gain: 0.14 },
+        { t: 0.215, freq: 3320, q: 4.8, dur: 0.018, gain: 0.11 },
+        { t: 0.285, freq: 2460, q: 4.2, dur: 0.022, gain: 0.08 }
+      ];
+      bursts.forEach((b) => {
+        const len = Math.max(64, Math.floor(ctx.sampleRate * b.dur));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(b.freq, now + b.t);
+        bp.Q.setValueAtTime(b.q, now + b.t);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(b.gain, now + b.t);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + b.t + b.dur);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.sfxMasterGain);
+        src.start(now + b.t);
+      });
     }
 
     // Real recorded weighted wooden rubber stamp thump on thick cotton paper

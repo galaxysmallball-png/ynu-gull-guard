@@ -1289,6 +1289,16 @@ body {
   animation: none;
 }
 
+.vellum-overlay.phase-cracking .vellum-envelope {
+  animation: envelopeCrackRecoil 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes envelopeCrackRecoil {
+  0%   { transform: perspective(1200px) scale(1) translateY(0); }
+  38%  { transform: perspective(1200px) scale(0.985) translateY(2px) rotateX(1.2deg); }
+  100% { transform: perspective(1200px) scale(1.005) translateY(-0.5px); }
+}
+
 @keyframes envelopeFloatIdle {
   0%, 100% { transform: perspective(1200px) translateY(0px) rotateX(1.2deg) rotateY(-1.8deg) rotate(-0.6deg); }
   50%      { transform: perspective(1200px) translateY(-7px) rotateX(-1.4deg) rotateY(2.2deg) rotate(0.6deg); }
@@ -1515,7 +1525,7 @@ body {
   display: block;
 }
 
-/* Layer 6: 3D Embossed 5-Petal Kunming Camellia Wax Seal (Topmost via z-index: 12!) */
+/* Layer 6: 3D Embossed 5-Petal Kunming Camellia Wax Seal (Stress-Fracture Web -> 5 Interlocking Shards + Flying Wax Chips!) */
 .vellum-wax-seal {
   position: absolute;
   left: 50%;
@@ -1532,6 +1542,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  perspective: 540px;
+  overflow: visible;
   transition: transform 0.22s var(--ease-spring);
 }
 
@@ -1543,6 +1555,11 @@ body {
   transform: scale(0.94);
 }
 
+.vellum-overlay:not(.phase-sealed) .vellum-wax-seal:hover,
+.vellum-overlay:not(.phase-sealed) .vellum-wax-seal:active {
+  transform: none;
+}
+
 .seal-halo {
   position: absolute;
   inset: -8px;
@@ -1550,8 +1567,10 @@ body {
   border: 1.5px solid rgba(196, 45, 30, 0.36);
   animation: waxPulse 2.3s ease-out infinite;
   pointer-events: none;
+  transition: opacity 0.16s ease;
 }
 
+.vellum-overlay.phase-cracking .seal-halo,
 .vellum-overlay.phase-breaking .seal-halo,
 .vellum-overlay.phase-opening .seal-halo,
 .vellum-overlay.phase-pulling .seal-halo {
@@ -1559,39 +1578,259 @@ body {
   animation: none;
 }
 
-.seal-half {
+/* Crisp impact shockwave ring popping outward on fracture snap */
+.seal-snap-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 208, 0.85);
+  box-shadow: 0 0 12px rgba(217, 75, 43, 0.45), inset 0 0 8px rgba(255, 232, 220, 0.35);
+  opacity: 0;
+  transform: scale(0.72);
+  pointer-events: none;
+}
+
+.vellum-overlay.phase-breaking .seal-snap-ring,
+.vellum-overlay.phase-opening .seal-snap-ring,
+.vellum-overlay.phase-pulling .seal-snap-ring {
+  animation: waxSnapShockwave 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes waxSnapShockwave {
+  0%   { opacity: 0.92; transform: scale(0.76); border-width: 2.5px; }
+  45%  { opacity: 0.48; transform: scale(1.42); border-width: 1.5px; }
+  100% { opacity: 0;    transform: scale(1.88); border-width: 0.5px; }
+}
+
+/* Subtle broken wax ghost imprint clinging briefly to the vellum paper flap junction */
+.seal-residue {
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(164, 38, 22, 0.11) 0%, rgba(164, 38, 22, 0.06) 56%, rgba(196, 52, 34, 0.18) 76%, transparent 96%);
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+  transition: opacity 0.32s ease;
+}
+
+.vellum-overlay.phase-breaking .seal-residue {
+  opacity: 0.72;
+}
+
+.vellum-overlay.phase-opening .seal-residue,
+.vellum-overlay.phase-pulling .seal-residue {
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+/* Intact seamless medallion (zero clip-path seams while resting!) */
+.seal-intact {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   filter: drop-shadow(0 7px 12px rgba(92, 18, 8, 0.36));
-  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.44s ease;
+  pointer-events: none;
 }
 
-/* Organic jagged fracture line cleanly splitting seal down center */
-.seal-half-left {
-  clip-path: polygon(0 0, 52% 0, 46% 24%, 55% 48%, 45% 74%, 52% 100%, 0 100%);
+.vellum-overlay.phase-cracking .seal-intact {
+  animation: waxStressQuiver 0.14s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
 }
 
-.seal-half-right {
-  clip-path: polygon(51.5% 0, 100% 0, 100% 100%, 51.5% 100%, 44.5% 74%, 54.5% 48%, 45.5% 24%);
+@keyframes waxStressQuiver {
+  0%   { transform: scale(1) translate(0, 0); }
+  25%  { transform: scale(0.93) translate(-1.5px, 1px) rotate(-1.5deg); }
+  58%  { transform: scale(1.04) translate(1.8px, -1px) rotate(1.6deg); }
+  84%  { transform: scale(1.06) translate(-1px, 0.5px) rotate(-0.8deg); }
+  100% { transform: scale(1.07) translate(0, 0); }
 }
 
-.vellum-overlay.phase-breaking .seal-half-left,
-.vellum-overlay.phase-opening .seal-half-left,
-.vellum-overlay.phase-pulling .seal-half-left {
-  transform: translate(-18px, 6px) rotate(-16deg) scale(0.92);
+.vellum-overlay.phase-breaking .seal-intact,
+.vellum-overlay.phase-opening .seal-intact,
+.vellum-overlay.phase-pulling .seal-intact,
+.vellum-overlay.phase-revealed .seal-intact {
   opacity: 0;
+  visibility: hidden;
 }
 
-.vellum-overlay.phase-breaking .seal-half-right,
-.vellum-overlay.phase-opening .seal-half-right,
-.vellum-overlay.phase-pulling .seal-half-right {
-  transform: translate(18px, 8px) rotate(16deg) scale(0.92);
+/* Branching crystalline stress-fracture crack web racing outward before snap */
+.seal-crack-web {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 0;
+  pointer-events: none;
+  z-index: 3;
 }
 
+.seal-crack-web .crack-ray {
+  stroke-dasharray: 84;
+  stroke-dashoffset: 84;
+}
+
+.vellum-overlay.phase-cracking .seal-crack-web {
+  opacity: 1;
+}
+
+.vellum-overlay.phase-cracking .seal-crack-web .crack-ray {
+  animation: waxCrackTrace 0.125s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vellum-overlay.phase-cracking .seal-crack-web .r2 { animation-delay: 0.01s; }
+.vellum-overlay.phase-cracking .seal-crack-web .r3 { animation-delay: 0.022s; }
+.vellum-overlay.phase-cracking .seal-crack-web .r4 { animation-delay: 0.032s; }
+.vellum-overlay.phase-cracking .seal-crack-web .r5 { animation-delay: 0.045s; }
+
+@keyframes waxCrackTrace {
+  0%   { stroke-dashoffset: 84; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.vellum-overlay.phase-breaking .seal-crack-web,
+.vellum-overlay.phase-opening .seal-crack-web,
+.vellum-overlay.phase-pulling .seal-crack-web {
+  opacity: 0;
+  transition: opacity 0.04s linear;
+}
+
+/* 4 Asymmetric Sculptural Jagged Wax Chunks (True SVG contour drop-shadow, ZERO ghost box!) */
+.seal-shard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 4;
+}
+
+.seal-shard svg {
+  filter: drop-shadow(0 7px 9px rgba(64, 10, 4, 0.42));
+}
+
+/* Share identical animation across breaking/opening/pulling so flap open never interrupts the shard gravity arc! */
+.vellum-overlay.phase-breaking .seal-shard-1,
+.vellum-overlay.phase-opening .seal-shard-1,
+.vellum-overlay.phase-pulling .seal-shard-1 {
+  visibility: visible;
+  animation: waxShardPop1 0.78s cubic-bezier(0.18, 0.78, 0.32, 1) forwards;
+}
+.vellum-overlay.phase-breaking .seal-shard-2,
+.vellum-overlay.phase-opening .seal-shard-2,
+.vellum-overlay.phase-pulling .seal-shard-2 {
+  visibility: visible;
+  animation: waxShardPop2 0.76s cubic-bezier(0.18, 0.78, 0.32, 1) forwards;
+}
+.vellum-overlay.phase-breaking .seal-shard-3,
+.vellum-overlay.phase-opening .seal-shard-3,
+.vellum-overlay.phase-pulling .seal-shard-3 {
+  visibility: visible;
+  animation: waxShardPop3 0.75s cubic-bezier(0.18, 0.78, 0.32, 1) forwards;
+}
+.vellum-overlay.phase-breaking .seal-shard-4,
+.vellum-overlay.phase-opening .seal-shard-4,
+.vellum-overlay.phase-pulling .seal-shard-4 {
+  visibility: visible;
+  animation: waxShardPop4 0.72s cubic-bezier(0.2, 0.74, 0.32, 1) forwards;
+}
+
+/* Chunk 1 (Dominant Left-Top Piece): Peels crisply up-left with realistic 3D yaw roll, then tumbles down */
+@keyframes waxShardPop1 {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) rotateY(0deg) scale(1.03); }
+  26%  { opacity: 1; transform: translate3d(-19px, -13px, 14px) rotate(-13deg) rotateY(-24deg) scale(1.01); }
+  62%  { opacity: 0.94; transform: translate3d(-44px, 24px, 4px) rotate(-38deg) rotateY(-48deg) scale(0.9); }
+  100% { opacity: 0; transform: translate3d(-64px, 98px, -12px) rotate(-72deg) rotateY(-70deg) scale(0.74); }
+}
+
+/* Chunk 2 (Upper-Right Crest): Pops cleanly up-right off lifting flap tip, then spins into fall */
+@keyframes waxShardPop2 {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) rotateX(0deg) scale(1.03); }
+  26%  { opacity: 1; transform: translate3d(20px, -18px, 18px) rotate(17deg) rotateX(22deg) scale(1.02); }
+  62%  { opacity: 0.94; transform: translate3d(44px, 16px, 6px) rotate(48deg) rotateX(46deg) scale(0.9); }
+  100% { opacity: 0; transform: translate3d(66px, 92px, -10px) rotate(88deg) rotateX(68deg) scale(0.72); }
+}
+
+/* Chunk 3 (Dominant Lower-Right Piece): Breaks down-right with weighty spin and gravity drop */
+@keyframes waxShardPop3 {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) rotateY(0deg) scale(1.03); }
+  25%  { opacity: 1; transform: translate3d(18px, 12px, 10px) rotate(16deg) rotateY(22deg) scale(1); }
+  60%  { opacity: 0.92; transform: translate3d(42px, 54px, 0px) rotate(46deg) rotateY(46deg) scale(0.88); }
+  100% { opacity: 0; transform: translate3d(60px, 126px, -14px) rotate(84deg) rotateY(66deg) scale(0.7); }
+}
+
+/* Chunk 4 (Compact Lower-Left Petal Chip): Kicks cleanly outward down-left with fast brittle spin */
+@keyframes waxShardPop4 {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) rotateX(0deg) scale(1.03); }
+  24%  { opacity: 1; transform: translate3d(-22px, 18px, 12px) rotate(-26deg) rotateX(-22deg) scale(0.99); }
+  58%  { opacity: 0.92; transform: translate3d(-46px, 64px, 2px) rotate(-68deg) rotateX(-48deg) scale(0.86); }
+  100% { opacity: 0; transform: translate3d(-66px, 136px, -14px) rotate(-118deg) rotateX(-70deg) scale(0.66); }
+}
+
+/* Physical angular red wax crumbs & pale fractured-wax dust particles */
+.wax-debris-layer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
+}
+
+.wax-chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+  box-shadow: 0 3px 5px rgba(72, 10, 4, 0.34);
+  animation: waxChipArc var(--dur, 720ms) cubic-bezier(0.18, 0.78, 0.34, 1) var(--delay, 0ms) forwards;
+}
+
+@keyframes waxChipArc {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(var(--mx, 28px), var(--my, -32px), 0) rotate(calc(var(--rot, 180deg) * 0.45)) scale(1.04);
+  }
+  68% {
+    opacity: 0.92;
+    transform: translate3d(var(--ex, 54px), calc(var(--ey, 68px) * 0.62), 0) rotate(calc(var(--rot, 180deg) * 0.82)) scale(0.84);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--ex, 54px) * 1.18), var(--ey, 112px), 0) rotate(var(--rot, 180deg)) scale(0.45);
+  }
+}
+
+.wax-dust {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFF0E6 0%, #F2B8A2 70%, transparent 100%);
+  will-change: transform, opacity;
+  animation: waxDustPuff var(--dur, 480ms) cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) forwards;
+}
+
+@keyframes waxDustPuff {
+  0%   { opacity: 0.95; transform: translate3d(0, 0, 0) scale(0.5); }
+  45%  { opacity: 0.72; transform: translate3d(var(--mx, 24px), var(--my, -18px), 0) scale(1.2); }
+  100% { opacity: 0;    transform: translate3d(var(--ex, 44px), var(--ey, 6px), 0) scale(0.2); }
+}
+
+.vellum-overlay.phase-cracking .vellum-wax-seal,
+.vellum-overlay.phase-breaking .vellum-wax-seal,
 .vellum-overlay.phase-opening .vellum-wax-seal,
 .vellum-overlay.phase-pulling .vellum-wax-seal {
   pointer-events: none;

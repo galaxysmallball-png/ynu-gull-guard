@@ -18,7 +18,7 @@
     }
     window.scrollTo(0, 0);
   </script>
-  <link rel="stylesheet" href="css/style.css?v=perf_v9" />
+  <link rel="stylesheet" href="css/style.css?v=perf_v10" />
 </head>
 <body>
     <!-- Desktop Ambient Blurred Art Backdrop (Lazy-loaded on desktop > 560px only; 0 bytes on mobile!) -->
@@ -467,47 +467,155 @@
                 </div>
               </div>
 
-              <!-- Layer 6: 3D Embossed 5-Petal Kunming Camellia Vermilion Wax Seal (Splits cleanly on click!) -->
+              <!-- Layer 6: 3D Embossed 5-Petal Kunming Camellia Vermilion Wax Seal (Hairline Fracture -> 4 Sculptural Jagged Beveled Chunks + Splintered Wax Crumbs!) -->
               <button type="button" class="vellum-wax-seal" id="vellumWaxSeal" aria-label="轻触火漆印，拆开春城手工拼贴来信">
                 <span class="seal-halo" aria-hidden="true"></span>
-                <!-- Left fractured half -->
-                <span class="seal-half seal-half-left" aria-hidden="true">
+                <span class="seal-snap-ring" aria-hidden="true"></span>
+                <!-- Subtle matte broken wax ghost imprint left briefly on vellum paper fold -->
+                <span class="seal-residue" aria-hidden="true"></span>
+                <!-- Dynamic GPU jagged cinnabar wax splinters & fine matte fracture dust -->
+                <span class="wax-debris-layer" id="waxDebrisLayer" aria-hidden="true"></span>
+
+                <!-- Intact seamless embossed camellia wax medallion (zero seams while resting!) -->
+                <span class="seal-intact" aria-hidden="true">
                   <svg viewBox="0 0 120 120" width="96" height="96">
                     <defs>
-                      <radialGradient id="waxRedGradL" cx="34%" cy="28%" r="72%">
-                        <stop offset="0%" stop-color="#E85A42" />
-                        <stop offset="42%" stop-color="#C42D1E" />
+                      <radialGradient id="waxRedGradIntact" cx="34%" cy="28%" r="72%">
+                        <stop offset="0%" stop-color="#EE6249" />
+                        <stop offset="40%" stop-color="#C42D1E" />
                         <stop offset="82%" stop-color="#9A1B12" />
-                        <stop offset="100%" stop-color="#74110A" />
+                        <stop offset="100%" stop-color="#701009" />
                       </radialGradient>
                     </defs>
-                    <!-- 5-petal organic camellia wax silhouette -->
-                    <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#waxRedGradL)" />
-                    <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,216,198,0.34)" stroke-width="1.8" />
+                    <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#waxRedGradIntact)" />
+                    <path d="M36 27 Q52 17 70 23" fill="none" stroke="rgba(255,232,220,0.38)" stroke-width="2.4" stroke-linecap="round" />
+                    <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,216,198,0.36)" stroke-width="1.8" />
                     <circle cx="60" cy="60" r="28" fill="rgba(96,12,6,0.22)" stroke="rgba(78,10,5,0.45)" stroke-width="1.2" />
-                    <!-- Embossed soaring gull + cloud emblem inside seal -->
-                    <path d="M41 62 Q50 51 60 61 Q70 51 79 62" fill="none" stroke="rgba(255,222,206,0.68)" stroke-width="2.6" stroke-linecap="round" />
-                    <path d="M47 71 Q60 66 73 71" fill="none" stroke="rgba(255,222,206,0.45)" stroke-width="1.4" stroke-linecap="round" />
-                    <text x="60" y="49" text-anchor="middle" font-family="serif" font-size="9" font-weight="700" fill="rgba(255,225,210,0.65)" letter-spacing="2">护鸥</text>
+                    <path d="M41 62 Q50 51 60 61 Q70 51 79 62" fill="none" stroke="rgba(255,222,206,0.72)" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M47 71 Q60 66 73 71" fill="none" stroke="rgba(255,222,206,0.48)" stroke-width="1.4" stroke-linecap="round" />
+                    <text x="60" y="49" text-anchor="middle" font-family="serif" font-size="9" font-weight="700" fill="rgba(255,225,210,0.68)" letter-spacing="2">护鸥</text>
                   </svg>
                 </span>
-                <!-- Right fractured half -->
-                <span class="seal-half seal-half-right" aria-hidden="true">
+
+                <!-- Realistic jagged hairline stress-fracture web clipped STRICTLY inside the 5-petal wax silhouette -->
+                <span class="seal-crack-web" aria-hidden="true">
                   <svg viewBox="0 0 120 120" width="96" height="96">
                     <defs>
-                      <radialGradient id="waxRedGradR" cx="34%" cy="28%" r="72%">
-                        <stop offset="0%" stop-color="#E85A42" />
-                        <stop offset="42%" stop-color="#C42D1E" />
-                        <stop offset="82%" stop-color="#9A1B12" />
-                        <stop offset="100%" stop-color="#74110A" />
-                      </radialGradient>
+                      <clipPath id="waxPetalCrackClip">
+                        <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" />
+                      </clipPath>
                     </defs>
-                    <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#waxRedGradR)" />
-                    <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,216,198,0.34)" stroke-width="1.8" />
-                    <circle cx="60" cy="60" r="28" fill="rgba(96,12,6,0.22)" stroke="rgba(78,10,5,0.45)" stroke-width="1.2" />
-                    <path d="M41 62 Q50 51 60 61 Q70 51 79 62" fill="none" stroke="rgba(255,222,206,0.68)" stroke-width="2.6" stroke-linecap="round" />
-                    <path d="M47 71 Q60 66 73 71" fill="none" stroke="rgba(255,222,206,0.45)" stroke-width="1.4" stroke-linecap="round" />
-                    <text x="60" y="49" text-anchor="middle" font-family="serif" font-size="9" font-weight="700" fill="rgba(255,225,210,0.65)" letter-spacing="2">护鸥</text>
+                    <g clip-path="url(#waxPetalCrackClip)">
+                      <!-- Deep dark jagged fault fissures -->
+                      <g fill="none" stroke="#360401" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- Main lightning fault top-left -> center -> bottom-right -->
+                        <path class="crack-ray r1" d="M56 50 L49 41 L52 34 L43 26 L45 19 L37 12" />
+                        <path class="crack-ray r2" d="M56 50 L53 60 L58 66 L54 76 L64 85 L62 96 L69 109" />
+                        <!-- Right shear branch -->
+                        <path class="crack-ray r3" d="M56 50 L67 47 L74 51 L86 45 L95 48 L110 43" />
+                        <!-- Lower-left shear branch -->
+                        <path class="crack-ray r4" d="M58 66 L46 69 L39 75 L29 73 L21 82 L10 85" />
+                        <!-- Delicate secondary micro-stress splinters -->
+                        <path class="crack-ray r5" d="M49 41 L38 44 M74 51 L78 59 M46 69 L42 61 M64 85 L73 82" stroke-width="1.15" />
+                      </g>
+                      <!-- Subtle matte salmon-peach fractured wax interior highlight edge -->
+                      <g fill="none" stroke="#F4B8A6" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" transform="translate(0.75, 0.65)">
+                        <path class="crack-ray r1" d="M56 50 L49 41 L52 34 L43 26 L45 19 L37 12" />
+                        <path class="crack-ray r2" d="M56 50 L53 60 L58 66 L54 76 L64 85 L62 96 L69 109" />
+                        <path class="crack-ray r3" d="M56 50 L67 47 L74 51 L86 45 L95 48 L110 43" />
+                        <path class="crack-ray r4" d="M58 66 L46 69 L39 75 L29 73 L21 82 L10 85" />
+                      </g>
+                    </g>
+                  </svg>
+                </span>
+
+                <!-- 4 Asymmetric Sculptural Wax Chunks with Authentic Jagged Edges & 3D Matte Fractured Bevel Rim! -->
+                <!-- Chunk 1: Dominant Left-Top Wax Piece (~38%) -->
+                <span class="seal-shard seal-shard-1" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" width="96" height="96">
+                    <defs>
+                      <radialGradient id="waxRedGradS1" cx="34%" cy="28%" r="72%">
+                        <stop offset="0%" stop-color="#EE6249" /><stop offset="40%" stop-color="#C42D1E" /><stop offset="82%" stop-color="#9A1B12" /><stop offset="100%" stop-color="#701009" />
+                      </radialGradient>
+                      <clipPath id="waxChunkClip1">
+                        <path d="M0 0 L37 0 L37 12 L45 19 L43 26 L52 34 L49 41 L56 50 L53 60 L58 66 L46 69 L39 75 L29 73 L21 82 L0 88 Z" />
+                      </clipPath>
+                    </defs>
+                    <g clip-path="url(#waxChunkClip1)">
+                      <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#waxRedGradS1)" />
+                      <path d="M36 27 Q52 17 70 23" fill="none" stroke="rgba(255,232,220,0.38)" stroke-width="2.4" stroke-linecap="round" />
+                      <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,216,198,0.36)" stroke-width="1.8" />
+                      <circle cx="60" cy="60" r="28" fill="rgba(96,12,6,0.22)" stroke="rgba(78,10,5,0.45)" stroke-width="1.2" />
+                      <path d="M41 62 Q50 51 60 61 Q70 51 79 62" fill="none" stroke="rgba(255,222,206,0.72)" stroke-width="2.6" stroke-linecap="round" />
+                      <text x="60" y="49" text-anchor="middle" font-family="serif" font-size="9" font-weight="700" fill="rgba(255,225,210,0.68)" letter-spacing="2">护鸥</text>
+                      <!-- 3D Matte Fractured Wax Thickness Bevel Along Jagged Break Line -->
+                      <path d="M37 12 L45 19 L43 26 L52 34 L49 41 L56 50 L53 60 L58 66 L46 69 L39 75 L29 73 L21 82 L10 85" fill="none" stroke="#E88B76" stroke-width="2.5" stroke-linejoin="round" opacity="0.88" />
+                    </g>
+                  </svg>
+                </span>
+
+                <!-- Chunk 2: Upper-Right Crest Piece (~24%) -->
+                <span class="seal-shard seal-shard-2" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" width="96" height="96">
+                    <defs>
+                      <radialGradient id="waxRedGradS2" cx="34%" cy="28%" r="72%">
+                        <stop offset="0%" stop-color="#EE6249" /><stop offset="40%" stop-color="#C42D1E" /><stop offset="82%" stop-color="#9A1B12" /><stop offset="100%" stop-color="#701009" />
+                      </radialGradient>
+                      <clipPath id="waxChunkClip2">
+                        <path d="M37 0 L120 0 L120 43 L110 43 L95 48 L86 45 L74 51 L67 47 L56 50 L49 41 L52 34 L43 26 L45 19 L37 12 Z" />
+                      </clipPath>
+                    </defs>
+                    <g clip-path="url(#waxChunkClip2)">
+                      <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#waxRedGradS2)" />
+                      <path d="M36 27 Q52 17 70 23" fill="none" stroke="rgba(255,232,220,0.38)" stroke-width="2.4" stroke-linecap="round" />
+                      <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,216,198,0.36)" stroke-width="1.8" />
+                      <circle cx="60" cy="60" r="28" fill="rgba(96,12,6,0.22)" stroke="rgba(78,10,5,0.45)" stroke-width="1.2" />
+                      <text x="60" y="49" text-anchor="middle" font-family="serif" font-size="9" font-weight="700" fill="rgba(255,225,210,0.68)" letter-spacing="2">护鸥</text>
+                      <path d="M37 12 L45 19 L43 26 L52 34 L49 41 L56 50 L67 47 L74 51 L86 45 L95 48 L110 43" fill="none" stroke="#E68872" stroke-width="2.4" stroke-linejoin="round" opacity="0.86" />
+                    </g>
+                  </svg>
+                </span>
+
+                <!-- Chunk 3: Dominant Lower-Right Camellia Piece (~24%) -->
+                <span class="seal-shard seal-shard-3" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" width="96" height="96">
+                    <defs>
+                      <radialGradient id="waxRedGradS3" cx="34%" cy="28%" r="72%">
+                        <stop offset="0%" stop-color="#EE6249" /><stop offset="40%" stop-color="#C42D1E" /><stop offset="82%" stop-color="#9A1B12" /><stop offset="100%" stop-color="#701009" />
+                      </radialGradient>
+                      <clipPath id="waxChunkClip3">
+                        <path d="M56 50 L67 47 L74 51 L86 45 L95 48 L120 43 L120 120 L69 120 L69 109 L62 96 L64 85 L54 76 L58 66 L53 60 Z" />
+                      </clipPath>
+                    </defs>
+                    <g clip-path="url(#waxChunkClip3)">
+                      <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#waxRedGradS3)" />
+                      <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,216,198,0.36)" stroke-width="1.8" />
+                      <circle cx="60" cy="60" r="28" fill="rgba(96,12,6,0.22)" stroke="rgba(78,10,5,0.45)" stroke-width="1.2" />
+                      <path d="M41 62 Q50 51 60 61 Q70 51 79 62" fill="none" stroke="rgba(255,222,206,0.72)" stroke-width="2.6" stroke-linecap="round" />
+                      <path d="M47 71 Q60 66 73 71" fill="none" stroke="rgba(255,222,206,0.48)" stroke-width="1.4" stroke-linecap="round" />
+                      <path d="M110 43 L95 48 L86 45 L74 51 L67 47 L56 50 L53 60 L58 66 L54 76 L64 85 L62 96 L69 109" fill="none" stroke="#E58670" stroke-width="2.4" stroke-linejoin="round" opacity="0.86" />
+                    </g>
+                  </svg>
+                </span>
+
+                <!-- Chunk 4: Lower-Left Compact Petal Chunk (~14%) -->
+                <span class="seal-shard seal-shard-4" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" width="96" height="96">
+                    <defs>
+                      <radialGradient id="waxRedGradS4" cx="34%" cy="28%" r="72%">
+                        <stop offset="0%" stop-color="#EE6249" /><stop offset="40%" stop-color="#C42D1E" /><stop offset="82%" stop-color="#9A1B12" /><stop offset="100%" stop-color="#701009" />
+                      </radialGradient>
+                      <clipPath id="waxChunkClip4">
+                        <path d="M0 88 L21 82 L29 73 L39 75 L46 69 L58 66 L54 76 L64 85 L62 96 L69 109 L69 120 L0 120 Z" />
+                      </clipPath>
+                    </defs>
+                    <g clip-path="url(#waxChunkClip4)">
+                      <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#waxRedGradS4)" />
+                      <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,216,198,0.36)" stroke-width="1.8" />
+                      <circle cx="60" cy="60" r="28" fill="rgba(96,12,6,0.22)" stroke="rgba(78,10,5,0.45)" stroke-width="1.2" />
+                      <path d="M47 71 Q60 66 73 71" fill="none" stroke="rgba(255,222,206,0.48)" stroke-width="1.4" stroke-linecap="round" />
+                      <path d="M10 85 L21 82 L29 73 L39 75 L46 69 L58 66 L54 76 L64 85 L62 96 L69 109" fill="none" stroke="#E58670" stroke-width="2.4" stroke-linejoin="round" opacity="0.86" />
+                    </g>
                   </svg>
                 </span>
               </button>
@@ -1946,8 +2054,8 @@
     <div class="editorial-toast" id="editorialToast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/config.js?v=perf_v9"></script>
-  <script src="js/sound.js?v=perf_v9"></script>
-  <script src="js/app.js?v=perf_v9"></script>
+  <script src="js/config.js?v=perf_v10"></script>
+  <script src="js/sound.js?v=perf_v10"></script>
+  <script src="js/app.js?v=perf_v10"></script>
 </body>
 </html>
