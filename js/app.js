@@ -612,9 +612,38 @@
   const ambientSlides = document.querySelectorAll('.ambient-slide');
 
   const heroScene = document.getElementById('sceneHero');
-  const heroArt = document.getElementById('heroArtwork');
   const heroTop = document.getElementById('heroEditorialTop');
   const heroCue = document.getElementById('heroScrollCue');
+
+  // Shared manual-mute state so envelope unseal & audio buttons stay 100% in sync
+  let userMutedManually = false;
+
+  // On-demand certificate Daguan Pavilion artwork preloader (0 bytes on first load, 100% crisp on Part IV cert!)
+  let certArtworkImg = null;
+  let certArtworkPromise = null;
+  function ensureCertArtworkLoaded() {
+    if (certArtworkImg && certArtworkImg.complete && certArtworkImg.naturalWidth > 0) {
+      return Promise.resolve(certArtworkImg);
+    }
+    if (certArtworkPromise) return certArtworkPromise;
+    certArtworkPromise = new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = 'async';
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        if (ok && img.naturalWidth > 0) certArtworkImg = img;
+        resolve(certArtworkImg);
+      };
+      img.onload = () => finish(true);
+      img.onerror = () => finish(false);
+      img.src = 'assets/images/hero-cover.jpg';
+      if (img.complete && img.naturalWidth > 0) finish(true);
+      setTimeout(() => finish(Boolean(img.complete && img.naturalWidth > 0)), 2200);
+    });
+    return certArtworkPromise;
+  }
 
   const journeyWrap = document.getElementById('journeySpineWrap');
   const spineActivePath = document.getElementById('spineActivePath');
@@ -2369,6 +2398,7 @@
 
     nextBtn.addEventListener('click', () => {
       sfx.playTick();
+      if (qIdx >= 1) ensureCertArtworkLoaded();
       if (qIdx < questions.length - 1) {
         qIdx++;
         renderQuestion();
@@ -2382,7 +2412,7 @@
     }
 
     function openSignatureStep() {
-      if (heroArt) heroArt.removeAttribute('loading');
+      ensureCertArtworkLoaded();
       const rank = getRankForScore(score);
       finalScoreBadge.textContent = `护鸥挑战完成 · ${score} / ${questions.length}`;
       finalRankTitle.textContent = rank.title;
@@ -2541,14 +2571,14 @@
       ctx.fillRect(imgX - 12, imgY - 12, imgW + 24, imgH + 24);
       ctx.restore();
 
-      const heroEl = document.getElementById('heroArtwork');
-      if (usePhoto && heroEl && heroEl.complete && heroEl.naturalWidth > 0) {
+      const artImg = certArtworkImg;
+      if (usePhoto && artImg && artImg.complete && artImg.naturalWidth > 0) {
         // Center-crop hero-cover.jpg cleanly onto the scenic Daguan Pavilion + gulls band
-        const sw = heroEl.naturalWidth;
-        const sh = heroEl.naturalHeight;
+        const sw = artImg.naturalWidth;
+        const sh = artImg.naturalHeight;
         const cropH = sh * 0.66;
         const cropY = sh * 0.19;
-        ctx.drawImage(heroEl, 0, cropY, sw, cropH, imgX, imgY, imgW, imgH);
+        ctx.drawImage(artImg, 0, cropY, sw, cropH, imgX, imgY, imgW, imgH);
       } else {
         drawFallbackPavilion(ctx, imgX, imgY, imgW, imgH);
       }
@@ -2664,6 +2694,35 @@
     const voucherRedeemedStamp = document.getElementById('voucherRedeemedStamp');
     const voucherRedeemTime = document.getElementById('voucherRedeemTime');
 
+    const VOUCHER_STORAGE_KEY = 'ynu_gull_voucher_redeemed_v1';
+
+    function getTodayDateKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadTodayRedemption() {
+      try {
+        const raw = window.localStorage.getItem(VOUCHER_STORAGE_KEY);
+        if (!raw) return null;
+        const rec = JSON.parse(raw);
+        if (rec && rec.date === getTodayDateKey()) return rec;
+      } catch (_) {}
+      return null;
+    }
+
+    function saveTodayRedemption(record) {
+      try {
+        window.localStorage.setItem(VOUCHER_STORAGE_KEY, JSON.stringify(record));
+      } catch (_) {}
+    }
+
+    function clearTodayRedemption() {
+      try {
+        window.localStorage.removeItem(VOUCHER_STORAGE_KEY);
+      } catch (_) {}
+    }
+
     let voucherConfirming = false;
     let voucherRedeemed = false;
     let giftState = 'closed';
@@ -2721,8 +2780,34 @@
       sfx.playPaperTear();
     });
 
+    function applyRedeemedState(rec) {
+      voucherConfirming = false;
+      voucherRedeemed = true;
+      setGiftState('opened');
+      if (voucherHolderName && rec.holder) voucherHolderName.textContent = rec.holder;
+      if (voucherSerialCode && rec.serial) voucherSerialCode.textContent = rec.serial;
+      if (voucherRedeemTime) voucherRedeemTime.textContent = rec.time || '今日';
+      if (voucherFreePill) voucherFreePill.textContent = '今日已领 ✓';
+      feedVoucherCard?.classList.add('redeemed');
+      voucherRedeemedStamp?.classList.remove('hidden');
+      voucherCancelBtn?.classList.add('hidden');
+      if (redeemVoucherBtn) {
+        redeemVoucherBtn.classList.remove('confirming');
+        redeemVoucherBtn.disabled = true;
+        redeemVoucherBtn.textContent = '✓ 今日已核销发放';
+      }
+      if (voucherStaffHint) {
+        voucherStaffHint.textContent = `本机已于今日 ${rec.time || ''} 核销领取 1 包鸥粮，感谢文明观鸥！`;
+      }
+    }
+
     function resetVoucherUI(nick) {
       clearGiftTimers();
+      const savedToday = loadTodayRedemption();
+      if (savedToday) {
+        applyRedeemedState(savedToday);
+        return;
+      }
       setGiftState('closed');
       voucherConfirming = false;
       voucherRedeemed = false;
@@ -2742,6 +2827,26 @@
       }
     }
 
+    // Discrete 5-tap organizer reset on the top status pill (for volunteer rehearsals only!)
+    let pillResetTaps = 0;
+    let pillResetTimer = null;
+    voucherFreePill?.addEventListener('click', () => {
+      if (!voucherRedeemed) return;
+      pillResetTaps++;
+      clearTimeout(pillResetTimer);
+      if (pillResetTaps >= 5) {
+        pillResetTaps = 0;
+        clearTodayRedemption();
+        resetVoucherUI(nickInput.value.trim() || '大观护鸥使者');
+        sfx.playTick();
+        showToast('✦ 志愿者调试复位：今日核销记录已清除');
+        return;
+      }
+      pillResetTimer = setTimeout(() => {
+        pillResetTaps = 0;
+      }, 1600);
+    });
+
     redeemVoucherBtn?.addEventListener('click', () => {
       if (voucherRedeemed) return;
       if (!voucherConfirming) {
@@ -2756,23 +2861,17 @@
         return;
       }
 
-      // Confirmed by live volunteer staff!
-      voucherConfirming = false;
-      voucherRedeemed = true;
+      // Confirmed by live volunteer staff — persist locally for today to prevent refresh re-claims!
       const nowD = new Date();
       const hhmm = `${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
-      if (voucherRedeemTime) voucherRedeemTime.textContent = hhmm;
-      if (voucherFreePill) voucherFreePill.textContent = '已发放 ✓';
-
-      feedVoucherCard?.classList.add('redeemed');
-      voucherRedeemedStamp?.classList.remove('hidden');
-      voucherCancelBtn?.classList.add('hidden');
-      redeemVoucherBtn.classList.remove('confirming');
-      redeemVoucherBtn.disabled = true;
-      redeemVoucherBtn.textContent = '✓ 已核销发放';
-      if (voucherStaffHint) {
-        voucherStaffHint.textContent = `已于 ${hhmm} 发放海鸥专用鸥粮 1 包，感谢文明观鸥！`;
-      }
+      const record = {
+        date: getTodayDateKey(),
+        time: hhmm,
+        holder: voucherHolderName?.textContent || '大观护鸥使者',
+        serial: voucherSerialCode?.textContent || currentSerial
+      };
+      saveTodayRedemption(record);
+      applyRedeemedState(record);
 
       sfx.playStamp();
       sfx.playChime();
@@ -2806,7 +2905,10 @@
       generateBtn.classList.add('pressing');
       sfx.playStamp();
 
-      setTimeout(() => {
+      const artReady = ensureCertArtworkLoaded();
+      const pressBeat = new Promise((res) => setTimeout(res, 170));
+
+      Promise.all([artReady, pressBeat]).then(() => {
         generateBtn.classList.remove('pressing');
         latestDataUrl = buildCertificatePoster(nick, { usePhoto: true });
         certPreviewImg.src = latestDataUrl;
@@ -2827,8 +2929,12 @@
           Math.max(160, Math.min(window.innerHeight * 0.5, rect.top + 180)),
           42
         );
-        showToast(`✦ 证书已签发 · 出示下方凭证可向志愿者免费领 1 包鸥粮！`);
-      }, 170);
+        showToast(
+          voucherRedeemed
+            ? '✦ 证书已签发 · 本设备今日鸥粮凭证已完成核销'
+            : '✦ 证书已签发 · 出示下方凭证可向志愿者免费领 1 包鸥粮！'
+        );
+      });
     }
 
     generateBtn.addEventListener('click', issueCertificate);
@@ -2989,8 +3095,6 @@
     }
 
     sfx.onStateChange(syncAudioButtons);
-
-    let userMutedManually = false;
 
     function handleAudioToggle() {
       const on = sfx.toggle();
@@ -3789,6 +3893,19 @@
     const promptTxt = document.getElementById('vellumPromptText');
     if (!overlay || !waxSealBtn) return;
 
+    // Smoothly fade in envelope inner cutout artwork as each piece finishes loading (graceful on slow park 4G!)
+    const pktImgs = overlay.querySelectorAll('.vellum-cutout-packet .pkt-item');
+    pktImgs.forEach((img) => {
+      const reveal = () => img.classList.add('is-loaded');
+      if (img.complete && img.naturalWidth > 0) {
+        reveal();
+      } else {
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', reveal, { once: true });
+        setTimeout(reveal, 1400);
+      }
+    });
+
     let phase = 'sealed';
     let timers = [];
 
@@ -3901,6 +4018,10 @@
       if (sfx && typeof sfx.prefetchRemainingSfx === 'function') {
         sfx.prefetchRemainingSfx();
       }
+      // Unlock & gently fade in warm Kunming acoustic guitar BGM inside the valid user tap gesture (iOS/WeChat safe!)
+      if (!userMutedManually && sfx && sfx.enabled && typeof sfx.startMusic === 'function') {
+        sfx.startMusic();
+      }
 
       // Phase 2A (0ms): Tactile press recoil + branching fracture crack web flashes across intact seal
       setPhase('cracking');
@@ -3978,6 +4099,9 @@
       forceScrollSync = true;
       if (sfx && typeof sfx.prefetchRemainingSfx === 'function') {
         sfx.prefetchRemainingSfx();
+      }
+      if (!userMutedManually && sfx && sfx.enabled && typeof sfx.startMusic === 'function') {
+        sfx.startMusic();
       }
       flapHinge?.classList.add('behind-card');
       heroEl?.classList.remove('envelope-active');

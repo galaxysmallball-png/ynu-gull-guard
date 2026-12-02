@@ -1375,8 +1375,13 @@ body {
   position: absolute;
   display: block;
   pointer-events: none;
+  opacity: 0;
   filter: drop-shadow(0 5px 10px rgba(48, 34, 18, 0.18));
-  transition: transform 0.45s cubic-bezier(0.2, 1.05, 0.3, 1);
+  transition: opacity 0.42s ease, transform 0.45s cubic-bezier(0.2, 1.05, 0.3, 1);
+}
+
+.pkt-item.is-loaded {
+  opacity: 1;
 }
 
 .pkt-sun      { top: 18px;  left: 34px;  width: 92px;  transform: rotate(-8deg); }
@@ -6910,6 +6915,27 @@ body {
 .vellum-skip-btn,
 button {
   touch-action: manipulation;
+}
+
+/* Prevent accidental mobile long-press blue text-selection popups on interactive touch stages */
+.vellum-overlay,
+.hero-collage-stage,
+.behavior-deck-wrap,
+.feed-stage,
+.stamp-desk-card,
+.holo-card-stage,
+.feed-gift-stage,
+.hud-hairline,
+button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* Lock touch gestures on sealed envelope so iPhone/Android thumb-glide smoothly tilts the 3D envelope! */
