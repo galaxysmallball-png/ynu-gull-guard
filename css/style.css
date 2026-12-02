@@ -65,6 +65,173 @@ body {
     #1B1815;
 }
 
+/* ==========================================================================
+   OPENING EDITORIAL PRELOADER (Ensures all 14 envelope cutouts load cleanly)
+   ========================================================================== */
+.loader-carto-bg {
+  position: absolute;
+  width: min(86vw, 370px);
+  height: min(86vw, 370px);
+  pointer-events: none;
+  animation: loaderRingSpin 42s linear infinite;
+}
+
+@keyframes loaderRingSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.loader-card {
+  position: relative;
+  z-index: 2;
+  width: min(84vw, 316px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.loader-issue-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ink-muted);
+  margin-bottom: 22px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(252, 246, 236, 0.76);
+  border: 1px solid rgba(130, 108, 82, 0.2);
+}
+
+.loader-seal-emblem {
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 8px 14px rgba(112, 16, 9, 0.24));
+  animation: loaderSealBreath 2.2s ease-in-out infinite;
+  margin-bottom: 14px;
+}
+
+@keyframes loaderSealBreath {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-4px) scale(1.04); }
+}
+
+.loader-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.loader-subtitle {
+  margin: 6px 0 30px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--gull-vermilion);
+}
+
+.loader-progress-wrap {
+  width: 100%;
+  background: rgba(252, 246, 236, 0.78);
+  border: 1px solid rgba(145, 118, 86, 0.24);
+  border-radius: 18px;
+  padding: 16px 18px 14px;
+  box-shadow: 0 12px 28px rgba(48, 36, 22, 0.08);
+}
+
+.loader-route-ends {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  margin-bottom: 24px;
+}
+
+.loader-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(130, 108, 82, 0.18);
+  overflow: visible;
+}
+
+.loader-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--dianchi-blue) 0%, var(--sun-ochre) 56%, var(--gull-vermilion) 100%);
+  box-shadow: 0 0 10px rgba(217, 75, 43, 0.34);
+}
+
+.loader-gull-marker {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 26px;
+  height: 16px;
+  margin-left: -13px;
+  margin-top: -19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 4px rgba(154, 27, 18, 0.2));
+  animation: loaderGullBob 0.9s ease-in-out infinite;
+}
+
+@keyframes loaderGullBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(-3px) rotate(4deg); }
+}
+
+.loader-meta-row {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.loader-status {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loader-pct {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--dianchi-blue);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.loader-org {
+  margin-top: 26px;
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(45, 38, 30, 0.68);
+}
+
 /* Desktop Ambient Blurred Art Backdrop (Softly echoes active chapter painting) */
 .desktop-ambient-bg {
   position: fixed;

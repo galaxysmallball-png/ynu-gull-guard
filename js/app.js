@@ -617,6 +617,8 @@
 
   // Shared manual-mute state so envelope unseal & audio buttons stay 100% in sync
   let userMutedManually = false;
+  // Blocks premature envelope unsealing while opening preloader finishes decoding the 14 stickers
+  let entryLoading = true;
 
   // On-demand certificate Daguan Pavilion artwork preloader (0 bytes on first load, 100% crisp on Part IV cert!)
   let certArtworkImg = null;
@@ -4012,7 +4014,7 @@
     }
 
     function unsealEnvelope() {
-      if (phase !== 'sealed') return;
+      if (entryLoading || phase !== 'sealed') return;
       clearTimers();
       scrollToHomeTop();
       if (sfx && typeof sfx.prefetchRemainingSfx === 'function') {
@@ -4093,6 +4095,7 @@
     }
 
     function skipEnvelopeInstant() {
+      if (entryLoading) return;
       clearTimers();
       if (waxDebrisLayer) waxDebrisLayer.innerHTML = '';
       scrollToHomeTop();
@@ -4248,8 +4251,155 @@
     });
   }
 
+  function initEntryLoader() {
+    const loaderEl = document.getElementById('entryLoader');
+    const fillEl = document.getElementById('loaderFillBar');
+    const gullMarker = document.getElementById('loaderGullMarker');
+    const pctEl = document.getElementById('loaderPctText');
+    const statusEl = document.getElementById('loaderStatusText');
+
+    if (!loaderEl) {
+      entryLoading = false;
+      return;
+    }
+
+    // Collect every actual DOM sticker & soaring-gull image on the opening cover + envelope packet
+    const domImgs = Array.from(
+      document.querySelectorAll('#vellumCard img, #heroCollageStage img, #gullFrameStack img')
+    );
+
+    // Deduplicate by resolved URL so each unique asset counts evenly toward 100%
+    const urlGroups = new Map();
+    domImgs.forEach((img) => {
+      const src = img.currentSrc || img.getAttribute('src') || '';
+      if (!src) return;
+      if (!urlGroups.has(src)) urlGroups.set(src, []);
+      urlGroups.get(src).push(img);
+    });
+
+    const uniqueEntries = Array.from(urlGroups.entries());
+    const totalCount = Math.max(1, uniqueEntries.length);
+    let loadedCount = 0;
+    let finished = false;
+    let displayPct = 6;
+    let targetPct = 10;
+    const startTime = performance.now();
+
+    function statusForPct(p) {
+      if (p >= 100) return '春城来信已备妥 · 准备拆启';
+      if (p >= 76) return '正在钤印山茶朱砂火漆印…';
+      if (p >= 36) return '正在装封 14 片手工撕纸贴纸…';
+      return '正在采集滇池暖冬光影…';
+    }
+
+    function paintProgress(p) {
+      const clamped = clamp(p, 0, 100);
+      const rounded = Math.round(clamped);
+      if (fillEl) fillEl.style.width = `${clamped.toFixed(1)}%`;
+      if (gullMarker) gullMarker.style.left = `${clamped.toFixed(1)}%`;
+      if (pctEl) pctEl.textContent = `${rounded}%`;
+      if (statusEl) statusEl.textContent = statusForPct(rounded);
+    }
+
+    function markGroupDone(imgs) {
+      imgs.forEach((img) => {
+        if (img.classList.contains('pkt-item')) img.classList.add('is-loaded');
+      });
+      loadedCount = Math.min(totalCount, loadedCount + 1);
+      // Reserve final 6% for GPU decode completion
+      targetPct = Math.max(targetPct, 12 + (loadedCount / totalCount) * 88);
+    }
+
+    // Track real network download + GPU decode of every critical first-screen PNG
+    const waitAll = uniqueEntries.map(([, imgs]) => {
+      const primary = imgs[0];
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          const finish = () => {
+            markGroupDone(imgs);
+            resolve();
+          };
+          if (primary.complete && primary.naturalWidth > 0 && typeof primary.decode === 'function') {
+            primary.decode().then(finish, finish);
+          } else {
+            finish();
+          }
+        };
+
+        if (primary.complete && primary.naturalWidth > 0) {
+          done();
+        } else {
+          primary.addEventListener('load', done, { once: true });
+          primary.addEventListener('error', done, { once: true });
+        }
+      });
+    });
+
+    function dismissLoader() {
+      if (finished) return;
+      finished = true;
+      targetPct = 100;
+      displayPct = 100;
+      paintProgress(100);
+      // Ensure every envelope sticker is visibly revealed behind frosted glass before lifting curtain
+      document.querySelectorAll('.vellum-cutout-packet .pkt-item').forEach((img) => {
+        img.classList.add('is-loaded');
+      });
+      setTimeout(() => {
+        entryLoading = false;
+        loaderEl.classList.add('is-done');
+        setTimeout(() => {
+          loaderEl.style.display = 'none';
+        }, 600);
+      }, 240);
+    }
+
+    // Frame-rate-independent smooth visual interpolation (identical glide on 30Hz, 60Hz & 120Hz phones!)
+    let lastTick = startTime;
+    function tickLoader(now) {
+      if (finished) return;
+      const elapsed = now - startTime;
+      const dtSec = Math.min(0.25, Math.max(0.008, (now - lastTick) / 1000));
+      lastTick = now;
+
+      const allLoaded = loadedCount >= totalCount;
+      // Gentle alive trickle up to 82% if network pauses briefly on slow park 4G
+      const trickleCap = Math.min(82, 10 + (elapsed / 4200) * 72);
+      const effectiveTarget = allLoaded ? 100 : Math.max(targetPct, trickleCap * 0.45);
+      const rate = allLoaded ? 9.5 : 4.2;
+      const alpha = 1 - Math.exp(-dtSec * rate);
+      displayPct += (effectiveTarget - displayPct) * alpha;
+
+      if (allLoaded && ((displayPct >= 98.4 && elapsed >= 360) || elapsed >= 1100)) {
+        dismissLoader();
+        return;
+      }
+      paintProgress(Math.min(99, Math.floor(displayPct)));
+      requestAnimationFrame(tickLoader);
+    }
+
+    paintProgress(displayPct);
+    requestAnimationFrame(tickLoader);
+
+    Promise.all(waitAll).then(() => {
+      targetPct = 100;
+    });
+
+    // Hard 6.5s network safety ceiling so slow park 3G can NEVER trap a user on the loader
+    setTimeout(() => {
+      if (!finished) {
+        loadedCount = totalCount;
+        dismissLoader();
+      }
+    }, 6500);
+  }
+
   function boot() {
     scrollToHomeTop();
+    initEntryLoader();
     initDesktopAmbientBg();
     initObservers();
     initVellumEnvelope();

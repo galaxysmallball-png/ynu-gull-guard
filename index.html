@@ -24,9 +24,92 @@
     }
     window.scrollTo(0, 0);
   </script>
-  <link rel="stylesheet" href="css/style.css?v=perf_v11" />
+  <style id="entryLoaderCritical">
+    .entry-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px;
+      background:
+        radial-gradient(circle at 28% 22%, rgba(248, 179, 108, 0.30), transparent 48%),
+        radial-gradient(circle at 78% 76%, rgba(35, 86, 120, 0.08), transparent 50%),
+        linear-gradient(180deg, #F8EFE0 0%, #F4E6CF 54%, #EFE0C6 100%);
+      color: #1F272E;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      transition: opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .entry-loader.is-done {
+      opacity: 0;
+      transform: translateY(-10px) scale(1.02);
+      pointer-events: none;
+    }
+  </style>
+  <link rel="stylesheet" href="css/style.css?v=perf_v12" />
 </head>
 <body>
+  <!-- Editorial Opening Preloader: Ensures all 14 hand-torn envelope cutouts & gull frames are loaded + decoded before unsealing! -->
+  <div class="entry-loader" id="entryLoader" role="status" aria-live="polite" aria-label="正在加载春城护鸥来信">
+    <svg class="loader-carto-bg" viewBox="0 0 360 360" aria-hidden="true">
+      <circle cx="180" cy="180" r="146" fill="none" stroke="rgba(154,126,92,0.16)" stroke-width="1" stroke-dasharray="4 7" />
+      <circle cx="180" cy="180" r="108" fill="none" stroke="rgba(217,75,43,0.12)" stroke-width="0.9" />
+    </svg>
+
+    <div class="loader-card">
+      <div class="loader-issue-tag">ISSUE 2026 · 25.02°N · KUNMING</div>
+
+      <div class="loader-seal-emblem" aria-hidden="true">
+        <svg viewBox="0 0 120 120" width="64" height="64">
+          <defs>
+            <radialGradient id="loaderWaxGrad" cx="34%" cy="28%" r="72%">
+              <stop offset="0%" stop-color="#EE6249" />
+              <stop offset="44%" stop-color="#C42D1E" />
+              <stop offset="84%" stop-color="#9A1B12" />
+              <stop offset="100%" stop-color="#701009" />
+            </radialGradient>
+          </defs>
+          <path d="M60 12 C74 10,88 18,90 32 C104 36,112 50,105 64 C110 78,100 94,85 95 C78 108,62 112,50 104 C34 109,19 98,19 83 C8 72,10 54,21 44 C18 28,32 15,47 18 C51 14,55 12,60 12 Z" fill="url(#loaderWaxGrad)" />
+          <circle cx="60" cy="60" r="32" fill="none" stroke="rgba(255,222,206,0.42)" stroke-width="2" />
+          <path d="M39 63 Q50 51 60 61 Q70 51 81 63" fill="none" stroke="#FFE9DF" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M46 72 Q60 67 74 72" fill="none" stroke="rgba(255,232,220,0.62)" stroke-width="1.6" stroke-linecap="round" />
+          <text x="60" y="48" text-anchor="middle" font-family="serif" font-size="10" font-weight="700" fill="#FFE8DC" letter-spacing="1.8">护鸥</text>
+        </svg>
+      </div>
+
+      <h2 class="loader-title">千里赴滇</h2>
+      <p class="loader-subtitle">大观公园 · 冬日护鸥旅行日志</p>
+
+      <div class="loader-progress-wrap">
+        <div class="loader-route-ends">
+          <span>53.55°N 贝加尔湖</span>
+          <span>25.02°N 大观楼</span>
+        </div>
+
+        <div class="loader-track" aria-hidden="true">
+          <div class="loader-fill" id="loaderFillBar"></div>
+          <span class="loader-gull-marker" id="loaderGullMarker">
+            <svg viewBox="0 0 36 22" width="26" height="16">
+              <path d="M3 14 Q11 3 18 11 Q25 3 33 11" fill="none" stroke="#D94B2B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="29" cy="10.2" r="1.4" fill="#1F272E" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="loader-meta-row">
+          <span class="loader-status" id="loaderStatusText">正在装封 14 片手工撕纸贴纸…</span>
+          <span class="loader-pct" id="loaderPctText">0%</span>
+        </div>
+      </div>
+
+      <div class="loader-org">云南大学软件学院青年志愿者协会 · 2026 冬日寄语</div>
+    </div>
+  </div>
+
     <!-- Desktop Ambient Blurred Art Backdrop (Lazy-loaded on desktop > 560px only; 0 bytes on mobile!) -->
   <div class="desktop-ambient-bg" id="desktopAmbientBg" aria-hidden="true">
     <div class="ambient-slide active" data-amb="hero" data-bg="assets/images/hero-cover.jpg"></div>
@@ -2057,8 +2140,8 @@
     <div class="editorial-toast" id="editorialToast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/config.js?v=perf_v11"></script>
-  <script src="js/sound.js?v=perf_v11"></script>
-  <script src="js/app.js?v=perf_v11"></script>
+  <script src="js/config.js?v=perf_v12"></script>
+  <script src="js/sound.js?v=perf_v12"></script>
+  <script src="js/app.js?v=perf_v12"></script>
 </body>
 </html>
