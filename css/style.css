@@ -1521,7 +1521,8 @@ body {
   border: 1px solid rgba(255, 252, 245, 0.76);
   z-index: 3;
   transform: translateY(0) scale(1);
-  filter: blur(1.8px) saturate(1.06);
+  /* Engine-consistent optical frosted vellum blur (renders 100% identically on iOS Safari, WeChat & Desktop!) */
+  filter: blur(2.6px) saturate(1.12) brightness(1.02);
   transition: transform 0.55s var(--ease-editorial), opacity 0.28s ease, filter 0.4s ease;
   will-change: transform, opacity, filter;
 }
@@ -1576,16 +1577,19 @@ body {
   overflow: hidden;
   z-index: 5;
   pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 0 0 1px rgba(255, 255, 255, 0.52);
 }
 
 .vellum-frost-mask {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 253, 249, 0.28) 0%, rgba(252, 247, 239, 0.36) 100%);
-  backdrop-filter: blur(8.5px) brightness(1.03) saturate(1.16);
-  -webkit-backdrop-filter: blur(8.5px) brightness(1.03) saturate(1.16);
-  clip-path: polygon(0% 1.6%, 24% 37%, 35% 56.5%, 50% 52%, 65% 56.5%, 76% 37%, 100% 1.6%, 100% 100%, 0% 100%);
-  -webkit-clip-path: polygon(0% 1.6%, 24% 37%, 35% 56.5%, 50% 52%, 65% 56.5%, 76% 37%, 100% 1.6%, 100% 100%, 0% 100%);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.26) 0%, rgba(252, 247, 239, 0.34) 100%);
+  /* Delicate 2.2px optical frost balances cleanly across iOS CoreAnimation & Desktop Skia without turning mushy! */
+  backdrop-filter: blur(2.2px) brightness(1.02) saturate(1.1);
+  -webkit-backdrop-filter: blur(2.2px) brightness(1.02) saturate(1.1);
+  clip-path: polygon(0% 0%, 26% 36%, 30% 47%, 50% 51%, 70% 47%, 74% 36%, 100% 0%, 100% 100%, 0% 100%);
+  -webkit-clip-path: polygon(0% 0%, 26% 36%, 30% 47%, 50% 51%, 70% 47%, 74% 36%, 100% 0%, 100% 100%, 0% 100%);
 }
 
 .vellum-grain-layer {
@@ -1593,8 +1597,8 @@ body {
   inset: 0;
   opacity: 0.08;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E");
-  clip-path: polygon(0% 1.6%, 24% 37%, 35% 56.5%, 50% 52%, 65% 56.5%, 76% 37%, 100% 1.6%, 100% 100%, 0% 100%);
-  -webkit-clip-path: polygon(0% 1.6%, 24% 37%, 35% 56.5%, 50% 52%, 65% 56.5%, 76% 37%, 100% 1.6%, 100% 100%, 0% 100%);
+  clip-path: polygon(0% 0%, 26% 36%, 30% 47%, 50% 51%, 70% 47%, 74% 36%, 100% 0%, 100% 100%, 0% 100%);
+  -webkit-clip-path: polygon(0% 0%, 26% 36%, 30% 47%, 50% 51%, 70% 47%, 74% 36%, 100% 0%, 100% 100%, 0% 100%);
 }
 
 .vellum-fold-svg {
@@ -1652,7 +1656,8 @@ body {
   height: 54%;
   z-index: 7;
   transform-origin: top center;
-  transform: perspective(1100px) rotateX(0deg);
+  /* Keep flat while sealed so iOS Safari never isolates backdrop-filter on the top flap! */
+  transform: none;
   transition: transform 0.72s cubic-bezier(0.32, 0.72, 0.2, 1);
   pointer-events: none;
 }
@@ -1671,30 +1676,34 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 6px 10px rgba(48, 52, 72, 0.14));
+  /* NO CSS filter:drop-shadow here (it breaks iOS Safari backdrop-filter!); shadow is cleanly drawn inside SVG! */
 }
 
 .vellum-flap-frost {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 253, 250, 0.34) 0%, rgba(250, 245, 236, 0.28) 100%);
-  backdrop-filter: blur(8.5px) brightness(1.04) saturate(1.15);
-  -webkit-backdrop-filter: blur(8.5px) brightness(1.04) saturate(1.15);
-  clip-path: polygon(0% 0%, 100% 0%, 72.5% 81.8%, 58% 93%, 50% 96.5%, 42% 93%, 27.5% 81.8%);
-  -webkit-clip-path: polygon(0% 0%, 100% 0%, 72.5% 81.8%, 58% 93%, 50% 96.5%, 42% 93%, 27.5% 81.8%);
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, rgba(255, 253, 250, 0.30) 0%, rgba(251, 246, 238, 0.26) 100%);
+  backdrop-filter: blur(2.2px) brightness(1.03) saturate(1.1);
+  -webkit-backdrop-filter: blur(2.2px) brightness(1.03) saturate(1.1);
+  clip-path: polygon(0.5% 0%, 99.5% 0%, 72.4% 81.8%, 62% 91.5%, 50% 97.5%, 38% 91.5%, 27.6% 81.8%);
+  -webkit-clip-path: polygon(0.5% 0%, 99.5% 0%, 72.4% 81.8%, 62% 91.5%, 50% 97.5%, 38% 91.5%, 27.6% 81.8%);
 }
 
 .vellum-flap-body .flap-sheen {
-  clip-path: polygon(0% 0%, 100% 0%, 72.5% 81.8%, 58% 93%, 50% 96.5%, 42% 93%, 27.5% 81.8%);
-  -webkit-clip-path: polygon(0% 0%, 100% 0%, 72.5% 81.8%, 58% 93%, 50% 96.5%, 42% 93%, 27.5% 81.8%);
+  border-radius: 8px 8px 0 0;
+  clip-path: polygon(0.5% 0%, 99.5% 0%, 72.4% 81.8%, 62% 91.5%, 50% 97.5%, 38% 91.5%, 27.6% 81.8%);
+  -webkit-clip-path: polygon(0.5% 0%, 99.5% 0%, 72.4% 81.8%, 62% 91.5%, 50% 97.5%, 38% 91.5%, 27.6% 81.8%);
 }
 
 .vellum-flap-svg {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 108.1%;
   display: block;
+  overflow: visible;
 }
 
 /* Layer 6: 3D Embossed 5-Petal Kunming Camellia Wax Seal (Stress-Fracture Web -> 5 Interlocking Shards + Flying Wax Chips!) */
@@ -7128,9 +7137,9 @@ textarea {
     display: none !important;
   }
 
-  /* Keep luminous translucent frosted vellum matching desktop glassiness on iPhone/Android */
+  /* Keep luminous translucent frosted vellum & glass pills matching desktop polish on iPhone/Android! */
   .vellum-back {
-    background: rgba(255, 252, 247, 0.56);
+    background: rgba(255, 252, 247, 0.6);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -7138,13 +7147,9 @@ textarea {
   .vellum-top-pill,
   .replay-envelope-btn,
   .hud-hairline {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: rgba(252, 247, 238, 0.94);
-  }
-
-  .vellum-card.vellum-cutout-packet {
-    filter: blur(1.1px) saturate(1.14);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(252, 247, 238, 0.84);
   }
 
   /* Simplify 5-pass stacked drop-shadow on mobile camellia cutout to 1 crisp pass */
