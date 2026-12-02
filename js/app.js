@@ -1182,13 +1182,23 @@
 
     const cards = cfg.behaviorCards;
     let activeIndex = 0;
+    let isTransitioning = false;
     const decodedSet = new Set();
+
+    // Pre-warm all 5 behavior photos once so swiping between cards NEVER stutters or flashes
+    ['obs-one-leg.jpg', 'gull-flap-2.png', 'gull-winter.jpg', 'gull-feed-happy.jpg', 'gull-feed-sad.jpg'].forEach((f) => {
+      const pre = new Image();
+      pre.src = `assets/images/${f}`;
+    });
 
     function markDecoded(idx) {
       if (decodedSet.has(idx)) return;
       decodedSet.add(idx);
       const dot = decodeDots[idx];
       if (dot) dot.classList.add('decoded');
+      // Update badge on current card without rebuilding DOM
+      const curCard = stackEl.querySelector(`.behavior-card[data-card-idx="${idx}"] .tap-flip-pill`);
+      if (curCard) curCard.textContent = '已解码 ✓';
       sfx.playDecodeNote(decodedSet.size - 1);
 
       if (decodedSet.size === cards.length) {
@@ -1207,66 +1217,84 @@
       }
     }
 
+    function poseForDepth(d) {
+      if (d === 0) return { y: 0, scale: 1, rot: 0, opacity: 1, z: 10 };
+      if (d === 1) return { y: 10, scale: 0.954, rot: -2.0, opacity: 0.94, z: 9 };
+      return { y: 20, scale: 0.908, rot: 2.4, opacity: 0.8, z: 8 };
+    }
+
+    function applyDepthPose(cardEl, d, { animate = true } = {}) {
+      const p = poseForDepth(d);
+      cardEl.dataset.depth = String(d);
+      cardEl.style.zIndex = String(p.z);
+      cardEl.style.pointerEvents = d === 0 ? 'auto' : 'none';
+      cardEl.style.transition = animate
+        ? 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease'
+        : 'none';
+      cardEl.style.transform = `translate3d(0, ${p.y}px, 0) scale(${p.scale}) rotate(${p.rot}deg)`;
+      cardEl.style.opacity = String(p.opacity);
+    }
+
+    function createCardEl(cardIdx, d) {
+      const item = cards[cardIdx];
+      const cardEl = document.createElement('article');
+      cardEl.className = 'behavior-card';
+      cardEl.dataset.depth = String(d);
+      cardEl.dataset.cardIdx = String(cardIdx);
+      applyDepthPose(cardEl, d, { animate: false });
+
+      cardEl.innerHTML = `
+        <div class="behavior-flipper">
+          <div class="behavior-face front">
+            <span class="card-washi-pin" aria-hidden="true"></span>
+            <span class="swipe-ink-stamp next-right">已读 ✓</span>
+            <span class="swipe-ink-stamp next-left">下一张 →</span>
+            <div class="polaroid-photo-well">
+              <span class="obs-code-badge">${item.code}</span>
+              <span class="obs-tag-badge" style="background:${item.accent}">${item.tag}</span>
+              ${buildBehaviorMedia(item.artType, item.accent)}
+              <span class="tap-flip-pill">${decodedSet.has(cardIdx) ? '已解码 ✓' : '点我翻面 ↻'}</span>
+            </div>
+            <div class="polaroid-text-foot">
+              <h4>${item.title}</h4>
+              <p>${item.frontHint}</p>
+            </div>
+          </div>
+          <div class="behavior-face back">
+            <div>
+              <div class="back-header-line">
+                <span>${item.code} · 解码笔记</span>
+                <span>YNU·SE FIELD NOTE</span>
+              </div>
+              <h4 class="back-card-title">${item.backTitle}</h4>
+              <p class="back-card-detail">${item.detail}</p>
+              <div class="back-guardian-rule">${item.rule}</div>
+            </div>
+            <div class="back-tap-return">轻点卡片翻回正面 · 左右滑动切换下一张</div>
+          </div>
+        </div>
+      `;
+
+      bindCardGestures(cardEl);
+      return cardEl;
+    }
+
+    function updateCounter() {
+      counterEl.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(cards.length).padStart(2, '0')}`;
+    }
+
     function renderDeck() {
       stackEl.innerHTML = '';
-      counterEl.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(cards.length).padStart(2, '0')}`;
-
+      updateCounter();
       const visibleDepth = Math.min(3, cards.length);
       for (let d = visibleDepth - 1; d >= 0; d--) {
         const cardIdx = (activeIndex + d) % cards.length;
-        const item = cards[cardIdx];
-        const cardEl = document.createElement('article');
-        cardEl.className = 'behavior-card';
-        cardEl.dataset.depth = String(d);
-        cardEl.dataset.cardIdx = String(cardIdx);
-
-        const baseRot = d === 0 ? 0 : (d === 1 ? -2.2 : 2.6);
-        const baseScale = 1 - d * 0.048;
-        const baseY = d * 11;
-        cardEl.style.zIndex = String(10 - d);
-        cardEl.style.transform = `translate3d(0, ${baseY}px, 0) scale(${baseScale}) rotate(${baseRot}deg)`;
-        cardEl.style.opacity = d === 0 ? '1' : (d === 1 ? '0.92' : '0.78');
-
-        cardEl.innerHTML = `
-          <div class="behavior-flipper">
-            <div class="behavior-face front">
-              <span class="card-washi-pin" aria-hidden="true"></span>
-              <span class="swipe-ink-stamp next-right">已读 ✓</span>
-              <span class="swipe-ink-stamp next-left">下一张 →</span>
-              <div class="polaroid-photo-well">
-                <span class="obs-code-badge">${item.code}</span>
-                <span class="obs-tag-badge" style="background:${item.accent}">${item.tag}</span>
-                ${buildBehaviorMedia(item.artType, item.accent)}
-                <span class="tap-flip-pill">${decodedSet.has(cardIdx) ? '已解码 ✓' : '点我翻面 ↻'}</span>
-              </div>
-              <div class="polaroid-text-foot">
-                <h4>${item.title}</h4>
-                <p>${item.frontHint}</p>
-              </div>
-            </div>
-            <div class="behavior-face back">
-              <div>
-                <div class="back-header-line">
-                  <span>${item.code} · 解码笔记</span>
-                  <span>YNU·SE FIELD NOTE</span>
-                </div>
-                <h4 class="back-card-title">${item.backTitle}</h4>
-                <p class="back-card-detail">${item.detail}</p>
-                <div class="back-guardian-rule">${item.rule}</div>
-              </div>
-              <div class="back-tap-return">轻点卡片翻回正面 · 左右滑动切换下一张</div>
-            </div>
-          </div>
-        `;
-
-        if (d === 0) {
-          bindTopCardGestures(cardEl, cardIdx);
-        }
-        stackEl.appendChild(cardEl);
+        stackEl.appendChild(createCardEl(cardIdx, d));
       }
     }
 
     function flipTopCard() {
+      if (isTransitioning) return;
       const topCard = stackEl.querySelector('.behavior-card[data-depth="0"]');
       if (!topCard) return;
       const nowFlipped = topCard.classList.toggle('flipped');
@@ -1281,43 +1309,118 @@
       }
     }
 
-    function advanceCard(dir = 1) {
-      activeIndex = (activeIndex + dir + cards.length) % cards.length;
-      renderDeck();
-    }
-
-    function swipeTopAway(direction) {
+    // Silky zero-flash promotion: flies exiting card out while smoothly gliding existing DOM cards underneath forward!
+    function swipeTopAway(direction = -1) {
+      if (isTransitioning) return;
       const topCard = stackEl.querySelector('.behavior-card[data-depth="0"]');
       if (!topCard) return;
+      isTransitioning = true;
+
       sfx.playPaperTear(0.16);
       const stamp = topCard.querySelector(direction > 0 ? '.next-right' : '.next-left');
-      if (stamp) stamp.style.opacity = '1';
-      topCard.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
-      topCard.style.transform = `translate3d(${direction * 380}px, 36px, 0) rotate(${direction * 22}deg)`;
+      if (stamp && !topCard.classList.contains('flipped')) stamp.style.opacity = '1';
+
+      // Fly top card cleanly offscreen
+      topCard.dataset.depth = 'exiting';
+      topCard.style.pointerEvents = 'none';
+      topCard.style.zIndex = '12';
+      topCard.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
+      topCard.style.transform = `translate3d(${direction * 370}px, 24px, 0) rotate(${direction * 18}deg)`;
       topCard.style.opacity = '0';
-      setTimeout(() => advanceCard(1), 250);
+
+      // Immediately advance index & promote existing DOM cards in-place (ZERO innerHTML flash!)
+      activeIndex = (activeIndex + 1) % cards.length;
+      updateCounter();
+
+      const nextCard = stackEl.querySelector('.behavior-card[data-depth="1"]');
+      const thirdCard = stackEl.querySelector('.behavior-card[data-depth="2"]');
+      if (nextCard) applyDepthPose(nextCard, 0, { animate: true });
+      if (thirdCard) applyDepthPose(thirdCard, 1, { animate: true });
+
+      // Silently tuck the new depth=2 card underneath with a gentle fade-in
+      const newBackIdx = (activeIndex + 2) % cards.length;
+      const newBackCard = createCardEl(newBackIdx, 2);
+      newBackCard.style.opacity = '0';
+      newBackCard.style.transform = 'translate3d(0, 26px, 0) scale(0.87) rotate(3deg)';
+      stackEl.insertBefore(newBackCard, stackEl.firstChild);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          applyDepthPose(newBackCard, 2, { animate: true });
+        });
+      });
+
+      setTimeout(() => {
+        topCard.remove();
+        isTransitioning = false;
+      }, 340);
     }
 
-    function bindTopCardGestures(cardEl) {
+    // Silky animated Prev Card: glides previous card in from left while gently stepping stack back!
+    function bringPrevCard() {
+      if (isTransitioning) return;
+      isTransitioning = true;
+      sfx.playPaperTear(0.14);
+
+      const cur0 = stackEl.querySelector('.behavior-card[data-depth="0"]');
+      const cur1 = stackEl.querySelector('.behavior-card[data-depth="1"]');
+      const cur2 = stackEl.querySelector('.behavior-card[data-depth="2"]');
+
+      if (cur0) {
+        cur0.classList.remove('flipped');
+        applyDepthPose(cur0, 1, { animate: true });
+      }
+      if (cur1) applyDepthPose(cur1, 2, { animate: true });
+      if (cur2) {
+        cur2.dataset.depth = 'exiting';
+        cur2.style.transition = 'opacity 0.24s ease';
+        cur2.style.opacity = '0';
+      }
+
+      activeIndex = (activeIndex - 1 + cards.length) % cards.length;
+      updateCounter();
+
+      const incoming = createCardEl(activeIndex, 0);
+      incoming.style.transition = 'none';
+      incoming.style.opacity = '0';
+      incoming.style.transform = 'translate3d(-240px, 16px, 0) rotate(-14deg) scale(0.96)';
+      stackEl.appendChild(incoming);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          applyDepthPose(incoming, 0, { animate: true });
+        });
+      });
+
+      setTimeout(() => {
+        if (cur2) cur2.remove();
+        isTransitioning = false;
+      }, 360);
+    }
+
+    function bindCardGestures(cardEl) {
       let dragging = false;
       let startX = 0;
       let startY = 0;
+      let startTime = 0;
       let dx = 0;
       let dy = 0;
       let moved = false;
+      let lockedHorizontal = false;
 
       const stampR = cardEl.querySelector('.next-right');
       const stampL = cardEl.querySelector('.next-left');
       const frontFace = cardEl.querySelector('.behavior-face.front');
 
       cardEl.addEventListener('pointerdown', (e) => {
+        if (cardEl.dataset.depth !== '0' || isTransitioning) return;
         dragging = true;
         moved = false;
+        lockedHorizontal = false;
         startX = e.clientX;
         startY = e.clientY;
+        startTime = performance.now();
         dx = 0;
         dy = 0;
-        cardEl.classList.add('dragging');
         cardEl.setPointerCapture(e.pointerId);
       });
 
@@ -1325,27 +1428,50 @@
         if (!dragging) return;
         dx = e.clientX - startX;
         dy = e.clientY - startY;
-        if (Math.hypot(dx, dy) > 8) moved = true;
-        if (!moved) return;
+
+        if (!moved) {
+          if (Math.hypot(dx, dy) < 7) return;
+          if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
+            moved = true;
+            lockedHorizontal = true;
+            cardEl.classList.add('dragging');
+          } else {
+            // Let vertical page scroll proceed naturally!
+            dragging = false;
+            return;
+          }
+        }
+        if (!lockedHorizontal) return;
 
         // 3D physical perspective tilt + warm specular glare across card face
-        const rotZ = clamp(dx * 0.08, -18, 18);
-        const rotY = clamp(dx * 0.07, -14, 14);
-        const rotX = clamp(-dy * 0.05, -8, 8);
-        cardEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy * 0.25).toFixed(1)}px, 0) rotate(${rotZ.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) rotateX(${rotX.toFixed(1)}deg)`;
-        if (frontFace) {
+        const rotZ = clamp(dx * 0.068, -16, 16);
+        const rotY = clamp(dx * 0.055, -12, 12);
+        const rotX = clamp(-dy * 0.035, -6, 6);
+        cardEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy * 0.18).toFixed(1)}px, 0) rotate(${rotZ.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) rotateX(${rotX.toFixed(1)}deg)`;
+        if (frontFace && !cardEl.classList.contains('flipped')) {
           frontFace.style.setProperty('--glare-x', `${clamp(50 + dx * 0.25, 10, 90)}%`);
           frontFace.style.setProperty('--glare-y', `${clamp(35 + dy * 0.2, 10, 85)}%`);
-          frontFace.style.setProperty('--glare-op', '0.9');
+          frontFace.style.setProperty('--glare-op', '0.85');
         }
 
-        const opacity = clamp((Math.abs(dx) - 24) / 85);
-        if (dx > 0) {
-          stampR.style.opacity = opacity.toFixed(2);
-          stampL.style.opacity = '0';
-        } else {
-          stampL.style.opacity = opacity.toFixed(2);
-          stampR.style.opacity = '0';
+        // Real-time silky underneath card promotion following your thumb!
+        const dragProg = clamp(Math.abs(dx) / 140, 0, 1);
+        const under1 = stackEl.querySelector('.behavior-card[data-depth="1"]');
+        if (under1) {
+          under1.style.transition = 'none';
+          under1.style.transform = `translate3d(0, ${lerp(10, 0, dragProg).toFixed(1)}px, 0) scale(${lerp(0.954, 1, dragProg).toFixed(3)}) rotate(${lerp(-2, 0, dragProg).toFixed(2)}deg)`;
+          under1.style.opacity = lerp(0.94, 1, dragProg).toFixed(2);
+        }
+
+        if (!cardEl.classList.contains('flipped')) {
+          const opacity = clamp((Math.abs(dx) - 20) / 70);
+          if (dx > 0) {
+            stampR.style.opacity = opacity.toFixed(2);
+            stampL.style.opacity = '0';
+          } else {
+            stampL.style.opacity = opacity.toFixed(2);
+            stampR.style.opacity = '0';
+          }
         }
       });
 
@@ -1360,10 +1486,15 @@
           return;
         }
 
-        if (Math.abs(dx) > 90) {
+        const elapsed = performance.now() - startTime;
+        const fastFlick = Math.abs(dx) > 36 && elapsed < 240;
+        if (Math.abs(dx) > 62 || fastFlick) {
           swipeTopAway(dx > 0 ? 1 : -1);
         } else {
-          cardEl.style.transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
+          // Smoothly spring both top card and peeking under-card back to rest
+          applyDepthPose(cardEl, 0, { animate: true });
+          const under1 = stackEl.querySelector('.behavior-card[data-depth="1"]');
+          if (under1) applyDepthPose(under1, 1, { animate: true });
           stampR.style.opacity = '0';
           stampL.style.opacity = '0';
         }
@@ -1373,10 +1504,7 @@
       cardEl.addEventListener('pointercancel', finish);
     }
 
-    prevBtn.addEventListener('click', () => {
-      sfx.playTick();
-      advanceCard(-1);
-    });
+    prevBtn.addEventListener('click', bringPrevCard);
     nextBtn.addEventListener('click', () => swipeTopAway(-1));
     flipBtn.addEventListener('click', flipTopCard);
 
@@ -1384,7 +1512,7 @@
     decodeDots.forEach((dot) => {
       dot.addEventListener('click', () => {
         const idx = Number(dot.dataset.idx);
-        if (!Number.isNaN(idx)) {
+        if (!Number.isNaN(idx) && !isTransitioning) {
           sfx.playTick();
           activeIndex = idx;
           renderDeck();
@@ -1647,18 +1775,42 @@
         weather.spawnShedFeather(gx + (facingLeft ? 28 : -28), gy + 12);
       }
 
-      if (Math.hypot(dx, dy) > 2.2) {
-        trailPoints.push({ x: xPct, y: yPct });
-        if (trailPoints.length > 14) trailPoints.shift();
-        if (trailPoints.length > 2) {
+      const trailMaxAge = 3200; // Linger ~3.2s before gently dissolving from the tail so mobile users clearly see the dashed flight arc
+      let trailChanged = false;
+      if (Math.hypot(dx, dy) > 4.2) {
+        trailPoints.push({ x: xPct, y: yPct, born: now });
+        if (trailPoints.length > 46) trailPoints.shift();
+        lastGullX = gx;
+        lastGullY = gy;
+        trailChanged = true;
+      }
+      while (trailPoints.length > 0 && now - trailPoints[0].born > trailMaxAge) {
+        trailPoints.shift();
+        trailChanged = true;
+      }
+      if (trailChanged) {
+        if (trailPoints.length > 1) {
           const d = trailPoints
             .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
             .join(' ');
           liveTrailPath.setAttribute('d', d);
+          const newestAge = now - trailPoints[trailPoints.length - 1].born;
+          const fadeOp = newestAge > 1600 ? clamp(1 - (newestAge - 1600) / 1600, 0, 1) : 1;
+          liveTrailPath.style.opacity = fadeOp.toFixed(2);
+        } else {
+          liveTrailPath.setAttribute('d', '');
+          liveTrailPath.style.opacity = '0';
         }
-        lastGullX = gx;
-        lastGullY = gy;
+      } else if (trailPoints.length > 1) {
+        const newestAge = now - trailPoints[trailPoints.length - 1].born;
+        if (newestAge > 1600) {
+          liveTrailPath.style.opacity = clamp(1 - (newestAge - 1600) / 1600, 0, 1).toFixed(2);
+        }
       }
+    } else if (trailPoints.length > 0) {
+      trailPoints.length = 0;
+      liveTrailPath.setAttribute('d', '');
+      liveTrailPath.style.opacity = '0';
     }
 
     // 5-7 & 9. Scroll-Driven Parallax & Widgets (ONLY compute when scroll actually moved — zero idle layout thrashing!)
@@ -2191,9 +2343,17 @@
 
       if (isRight) {
         score++;
-        sfx.playDecodeNote(score - 1);
+        if (typeof sfx.playQuizCorrect === 'function') {
+          sfx.playQuizCorrect(score - 1);
+        } else {
+          sfx.playDecodeNote(score - 1);
+        }
       } else {
-        sfx.playStamp();
+        if (typeof sfx.playQuizWrong === 'function') {
+          sfx.playQuizWrong();
+        } else {
+          sfx.playStamp();
+        }
       }
       answers.push(isRight);
       renderDots();

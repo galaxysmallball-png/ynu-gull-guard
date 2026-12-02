@@ -431,6 +431,132 @@
       this.playSample('zenComplete', { volume: 0.52, rate: 1.0 });
     }
 
+    // Sparkling sunlit kalimba/harp rising arpeggio for Part IV quiz CORRECT answers (scales up with streak!)
+    playQuizCorrect(streakIdx = 0) {
+      if (!this.enabled) return;
+      const ctx = this.ensureContext();
+      this.playSample('woodTap', { volume: 0.16, rate: 1.18 });
+      this.vibrate([10, 24, 12]);
+
+      if (!ctx || !this.sfxMasterGain) {
+        this.playSample('zenComplete', { volume: 0.56, rate: 1.05 });
+        return;
+      }
+
+      // Gently climb key with consecutive correct answers (C5 -> D5 -> E5 -> F5 -> G5 major joy!)
+      const rootSemitones = [0, 2, 4, 5, 7][Math.max(0, Math.min(4, streakIdx))];
+      const pitchMul = Math.pow(2, rootSemitones / 12);
+      const baseNotes = streakIdx >= 4
+        ? [523.25, 659.25, 783.99, 1046.5] // Full-score sparkling 4-note chord fanfare!
+        : [523.25, 659.25, 783.99];        // Crisp joyful rising major triad
+
+      const t0 = ctx.currentTime + 0.01;
+      baseNotes.forEach((hz, i) => {
+        const freq = hz * pitchMul;
+        const start = t0 + i * 0.068;
+        const dur = i === baseNotes.length - 1 ? 0.82 : 0.46;
+
+        // Warm acoustic kalimba/harp fundamental (triangle) + airy crystalline shimmer (2x sine)
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g1 = ctx.createGain();
+        const g2 = ctx.createGain();
+        const lp = ctx.createBiquadFilter();
+
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, start);
+
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(freq * 5.2, start);
+        lp.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 2.1), start + dur);
+
+        const peak = i === baseNotes.length - 1 ? 0.24 : 0.19;
+        g1.gain.setValueAtTime(0.0001, start);
+        g1.gain.linearRampToValueAtTime(peak, start + 0.012);
+        g1.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        g2.gain.setValueAtTime(0.0001, start);
+        g2.gain.linearRampToValueAtTime(peak * 0.34, start + 0.01);
+        g2.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.72);
+
+        osc1.connect(g1);
+        osc2.connect(g2);
+        g1.connect(lp);
+        g2.connect(lp);
+
+        if (typeof ctx.createStereoPanner === 'function') {
+          const pan = ctx.createStereoPanner();
+          pan.pan.setValueAtTime(-0.22 + i * 0.18, start);
+          lp.connect(pan);
+          pan.connect(this.sfxMasterGain);
+        } else {
+          lp.connect(this.sfxMasterGain);
+        }
+
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + dur + 0.04);
+        osc2.stop(start + dur + 0.04);
+      });
+
+      if (streakIdx >= 4) {
+        this.playSample('zenComplete', { volume: 0.34, rate: 1.08, delay: 0.16 });
+      }
+    }
+
+    // Playful warm rosewood marimba 2-note descending "du-dong" for Part IV quiz WRONG answers
+    playQuizWrong() {
+      if (!this.enabled) return;
+      const ctx = this.ensureContext();
+      this.vibrate([16, 36, 20]);
+
+      if (!ctx || !this.sfxMasterGain) {
+        this.playSample('woodTap', { volume: 0.4, rate: 0.72 });
+        return;
+      }
+
+      const t0 = ctx.currentTime + 0.01;
+      const drops = [
+        { start: t0,         fStart: 355, fEnd: 332, dur: 0.17, peak: 0.26 }, // Warm woody "du"
+        { start: t0 + 0.115, fStart: 274, fEnd: 244, dur: 0.34, peak: 0.28 }  // Playful falling "dong~"
+      ];
+
+      drops.forEach((n) => {
+        const body = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gBody = ctx.createGain();
+        const gOver = ctx.createGain();
+
+        body.type = 'sine';
+        body.frequency.setValueAtTime(n.fStart, n.start);
+        body.frequency.exponentialRampToValueAtTime(n.fEnd, n.start + n.dur);
+
+        // Authentic marimba wooden bar mallet harmonic (~3.92x fundamental, decays rapidly!)
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(n.fStart * 3.92, n.start);
+
+        gBody.gain.setValueAtTime(0.0001, n.start);
+        gBody.gain.linearRampToValueAtTime(n.peak, n.start + 0.008);
+        gBody.gain.exponentialRampToValueAtTime(0.0001, n.start + n.dur);
+
+        gOver.gain.setValueAtTime(0.0001, n.start);
+        gOver.gain.linearRampToValueAtTime(n.peak * 0.22, n.start + 0.004);
+        gOver.gain.exponentialRampToValueAtTime(0.0001, n.start + 0.042);
+
+        body.connect(gBody);
+        overtone.connect(gOver);
+        gBody.connect(this.sfxMasterGain);
+        gOver.connect(this.sfxMasterGain);
+
+        body.start(n.start);
+        overtone.start(n.start);
+        body.stop(n.start + n.dur + 0.04);
+        overtone.stop(n.start + 0.06);
+      });
+    }
+
     // Real field-recorded seagull calls (CC0) sliced into 3 clean phrases with smooth fade & acoustic distance filter
     playGullCry(opts = {}) {
       if (!this.enabled) return;
