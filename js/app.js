@@ -2463,13 +2463,13 @@
       ctx.closePath();
       ctx.fill();
 
-      // Curved upper ring text: 云南大学软件学院青年志愿者协会
-      const topChars = '云南大学软件学院青年志愿者协会'.split('');
-      ctx.font = '700 17px "Songti SC", "STSong", "SimSun", serif';
+      // Curved upper ring text: 云南大学软件学院人工智能学院青年志愿者协会 (21 chars cleanly balanced around top arc!)
+      const topChars = '云南大学软件学院人工智能学院青年志愿者协会'.split('');
+      ctx.font = '700 13.2px "Songti SC", "STSong", "SimSun", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const arcStart = -Math.PI * 0.84;
-      const arcEnd = -Math.PI * 0.16;
+      const arcStart = -Math.PI * 0.90;
+      const arcEnd = -Math.PI * 0.10;
       topChars.forEach((ch, i) => {
         const ang = arcStart + ((arcEnd - arcStart) * i) / (topChars.length - 1);
         ctx.save();
@@ -2550,9 +2550,9 @@
 
       // 3. Header Colophon
       ctx.fillStyle = '#235678';
-      ctx.font = '700 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.font = '700 20px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('云南大学软件学院青年志愿者协会 · 2026 冬日护鸥行动', W / 2, 132);
+      ctx.fillText('云南大学软件学院人工智能学院青年志愿者协会 · 2026 冬日护鸥行动', W / 2, 132);
 
       ctx.fillStyle = '#85745F';
       ctx.font = '700 16px "JetBrains Mono", Consolas, monospace';
@@ -2669,8 +2669,8 @@
       // Bottom footer colophon
       ctx.textAlign = 'center';
       ctx.fillStyle = '#8C7B65';
-      ctx.font = '600 15px "JetBrains Mono", Consolas, monospace';
-      ctx.fillText('YUNNAN UNIVERSITY SCHOOL OF SOFTWARE · YOUTH VOLUNTEER ASSOCIATION', W / 2, H - 64);
+      ctx.font = '600 14px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('YUNNAN UNIVERSITY SCHOOL OF SOFTWARE & AI · YOUTH VOLUNTEER ASSOCIATION', W / 2, H - 64);
 
       try {
         return certCanvas.toDataURL('image/png');
@@ -3202,7 +3202,7 @@
         {
           id: 'daguan',
           name: '大观赴约纪念章',
-          topArc: '云南大学软件学院青协',
+          topArc: '云南大学软件学院人工智能学院青协',
           centerTitle: '大观赴约',
           subLine: stampDateStr,
           emblem: `<path d="M36 47 Q44 37 52 46 Q60 37 68 47" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M40 53 L52 49 L64 53" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`
@@ -3227,6 +3227,7 @@
 
       function buildSealSvg(tpl, uid, color) {
         const arcId = `sealArc_${uid}`;
+        const isLongArc = tpl.topArc.length > 11;
         return `
           <svg viewBox="0 0 104 104" width="104" height="104" style="color:${color};">
             <defs>
@@ -3234,7 +3235,7 @@
             </defs>
             <circle cx="52" cy="52" r="47" fill="none" stroke="currentColor" stroke-width="2.8" stroke-dasharray="18 1.6 32 1.2 26 1.5" />
             <circle cx="52" cy="52" r="42" fill="none" stroke="currentColor" stroke-width="1" opacity="0.72" />
-            <text fill="currentColor" font-family="Songti SC, STSong, SimSun, serif" font-size="8.2" font-weight="800" letter-spacing="1.4">
+            <text fill="currentColor" font-family="Songti SC, STSong, SimSun, serif" font-size="${isLongArc ? '6.1' : '8.2'}" font-weight="800" letter-spacing="${isLongArc ? '0.45' : '1.4'}">
               <textPath href="#${arcId}" startOffset="50%" text-anchor="middle">${tpl.topArc}</textPath>
             </text>
             ${tpl.emblem}

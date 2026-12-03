@@ -1,7 +1,7 @@
 /* ==========================================================================
    千里赴滇 · 冬日护鸥旅行日志
    Art Direction: Museum Naturalist Zine × Vintage Torn-Paper Scrollytelling
-   云南大学软件学院青年志愿者协会 × 昆明大观公园
+   云南大学软件学院人工智能学院青年志愿者协会 × 昆明大观公园
    ========================================================================== */
 
 :root {
@@ -224,11 +224,12 @@ body {
 }
 
 .loader-org {
-  margin-top: 26px;
+  margin-top: 24px;
   font-family: var(--font-serif);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
+  line-height: 1.65;
   color: rgba(45, 38, 30, 0.68);
 }
 
@@ -1207,9 +1208,9 @@ body {
 .hero-vertical-col {
   display: flex;
   flex-direction: row-reverse;
-  gap: 4px;
+  gap: 3.5px;
   padding-top: 2px;
-  padding-right: 10px;
+  padding-right: 9px;
   border-right: 1.2px solid rgba(217, 75, 43, 0.45);
 }
 
@@ -1218,17 +1219,22 @@ body {
   writing-mode: vertical-rl;
   -webkit-writing-mode: vertical-rl;
   font-family: var(--font-serif);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   color: var(--gull-vermilion);
   line-height: 1.15;
 }
 
+.vertical-org.mid {
+  color: var(--gull-vermilion);
+  padding-top: 6px;
+}
+
 .vertical-org.sub {
   color: var(--ink-soft);
-  font-size: 10px;
-  padding-top: 10px;
+  font-size: 9.8px;
+  padding-top: 12px;
 }
 
 /* Scroll Cue (Clickable Smooth Glide — sits cleanly above front waves) */
@@ -2034,9 +2040,11 @@ body {
 
 .vellum-org-tag {
   font-family: var(--font-serif);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
+  text-align: center;
+  padding: 0 12px;
   color: rgba(45, 38, 30, 0.78);
 }
 
@@ -3024,9 +3032,10 @@ body {
 }
 
 .pledge-kicker {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.07em;
+  line-height: 1.5;
   color: var(--dianchi-blue);
 }
 
@@ -6230,13 +6239,13 @@ body {
 .colophon-org {
   display: inline-block;
   font-family: var(--font-serif);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   color: var(--dianchi-blue);
   border: 1px dashed rgba(35, 86, 120, 0.45);
   background: rgba(252, 246, 236, 0.72);
-  padding: 4px 14px;
+  padding: 4px 12px;
   border-radius: 999px;
 }
 
